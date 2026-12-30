@@ -17,4 +17,11 @@ window.GAMES = [
     coverImage: "games/car-escape/cover.svg",
     path: "games/car-escape/index.html",
   },
+  {
+    id: "block-puzzle",
+    ariaLabel: "剪剪拼木盒",
+    theme: "coral",
+    coverImage: "games/block-puzzle/cover.svg",
+    path: "games/block-puzzle/index.html",
+  },
 ];
