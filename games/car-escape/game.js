@@ -71,7 +71,6 @@
     boardInner: 384,
     activeDrag: null,
     vehicleEls: [],
-    gridCellEls: [],
     idleHintTimer: null,
     introTeachTimer: null,
     winCelebrateTimer: null,
@@ -208,45 +207,15 @@
     const zone = ZONES[state.zoneIdx];
     const size = zone.size;
     gridEl.innerHTML = "";
-    state.gridCellEls = [];
     const frag = document.createDocumentFragment();
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         const cell = document.createElement("div");
         cell.className = r === zone.exitRow ? "grid-cell grid-cell--exit-lane" : "grid-cell";
         frag.appendChild(cell);
-        state.gridCellEls.push(cell);
       }
     }
     gridEl.appendChild(frag);
-  }
-
-  function highlightDragTrack(idx, minGrid, maxBoundsGrid, clearAtStart) {
-    clearDragTrackHighlight();
-    const zone = ZONES[state.zoneIdx];
-    const size = zone.size;
-    const v = state.vehicles[idx];
-    if (!v || state.gridCellEls.length !== size * size) return;
-
-    const startGrid = state.positions[idx];
-    const isBlocked = !clearAtStart && minGrid === startGrid && maxBoundsGrid === startGrid;
-    const endCell = clearAtStart
-      ? size - 1
-      : Math.min(size - 1, maxBoundsGrid + v.len - 1);
-    const cls = isBlocked ? "grid-cell--drag-blocked" : "grid-cell--drag-track";
-
-    for (let g = Math.max(0, minGrid); g <= endCell; g++) {
-      const r = v.dir === "h" ? v.r : g;
-      const c = v.dir === "h" ? g : v.c;
-      const cellEl = state.gridCellEls[r * size + c];
-      if (cellEl) cellEl.classList.add(cls);
-    }
-  }
-
-  function clearDragTrackHighlight() {
-    for (let i = 0; i < state.gridCellEls.length; i++) {
-      state.gridCellEls[i].classList.remove("grid-cell--drag-track", "grid-cell--drag-blocked");
-    }
   }
 
   function renderVehicles() {
@@ -483,9 +452,7 @@
 
     el.classList.remove("is-nudge-h", "is-nudge-v");
     el.classList.add("is-dragging");
-    vehiclesLayerEl.classList.add("is-dragging-active");
     document.body.classList.add("is-car-dragging");
-    highlightDragTrack(idx, bounds.min, bounds.max, clearAtStart);
     WoodAudio.woodTap();
 
     state.activeDrag = {
@@ -641,9 +608,7 @@
       }
     }
 
-    vehiclesLayerEl.classList.remove("is-dragging-active");
     document.body.classList.remove("is-car-dragging");
-    clearDragTrackHighlight();
 
     window.removeEventListener("pointermove", onGlobalPointerMove);
     window.removeEventListener("pointerup", onGlobalPointerEnd);
