@@ -1,13 +1,14 @@
 /**
- * 原木积木工坊 · 剪剪拼木盒主控引擎（融合方案 D）
+ * 原木积木工坊 · 剪剪拼木盒主控引擎（融合方案 D · v2 前两区纯异形拼图 + 后两区限次巧剪）
  *
- * 完整落实 DEC-001 ~ DEC-009 与既有护栏：
- * - 四色木珠 36 关全开放、本地保存通关进度与上次关卡
- * - 绘本圆润相框木盒 + 蒙氏空槽中心定位圆点 + 针脚亚麻玩具布垫 + 掀盖笑脸小木屋
- * - 实体可拖动圆头儿童安全剪刀：抓起亮起待放区超宽暖金切槽 → 靠近切缝自动贴齐方向并大幅张口、切槽脉动、木块轻晃 → 松手咔嚓剪断一分为二露笑脸飞星花后飞回托座（木盒内积木受保护不可被剪）
- * - 轻点待放木块 90° 顺时针旋转（带防拖拽阈值）+ 底部大旋转木纽扣
- * - 两段式零文字灯泡提示（点 1 次示范，点 2 次动画代做；若剪碎无解温和引导撤销）
- * - 全链路全局 window 防粘连指针拖拽 + iPad 单屏横竖屏防下滑退全屏与防捏合 + 全异步定时器统一清理
+ * 完整落实 DEC-001 ~ DEC-013 与既有不可删护栏：
+ * - 四色木珠 36 关全开放、本地 v2 键保存通关进度与上次关卡
+ * - 绿/黄前两区（18 关）无剪刀纯异形拼图（隐藏剪刀托座与小木屋，布垫全幅自适应排版）
+ * - 蓝/橙后两区（18 关）解锁严格限次实体圆头安全剪刀（单托座 + 1~2 颗实木计数亮珠，严禁数字）
+ * - 用完次数温和淡化锁定，轻点轻晃并脉动撤销键；撤销同步恢复木珠与剪刀，零挫败
+ * - 右下角掀盖笑脸小木屋仅在存在余料的关卡显示
+ * - 两段式零文字灯泡提示严格受剩余剪裁次数约束（绿区误旋转智能回退提示旋回；剪偏/次数不足温和引导撤销）
+ * - 凹形异形木块 .piece-hit-shape 精确命中 + 全链路全局 window 防粘连拖拽 + iPad 单屏防下滑退全屏与防捏合 + 全异步定时器统一清理
  */
 (function initBlockPuzzleGame() {
   "use strict";
@@ -26,8 +27,8 @@
   const WoodAudio = window.WoodenAudio;
   const PuzzleAudio = window.BlockPuzzleAudio;
 
-  const STORAGE_SOLVED_KEY = "kids-games-block-puzzle-solved-v1";
-  const STORAGE_LAST_KEY = "kids-games-block-puzzle-last-v1";
+  const STORAGE_SOLVED_KEY = "kids-games-block-puzzle-solved-v2";
+  const STORAGE_LAST_KEY = "kids-games-block-puzzle-last-v2";
 
   const SOUND_ON_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.2 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>';
@@ -67,6 +68,7 @@
   const soundBtn = document.getElementById("sound-toggle");
 
   const scissorsCradleEl = document.getElementById("scissors-cradle");
+  const cutBeadsEl = document.getElementById("cut-beads");
   const cradleScissorsHomeEl = document.getElementById("cradle-scissors-home");
   const rotateBtn = document.getElementById("rotate-btn");
   const undoBtn = document.getElementById("undo-btn");
@@ -113,6 +115,7 @@
     levelIdx: 0,
     solvedSet: loadSolvedSet(),
     pieces: [],
+    cutsUsed: 0,
     nextPieceSeq: 1,
     selectedPieceId: null,
     history: [],
@@ -220,6 +223,55 @@
 
   function getCurrentLevel() {
     return ZONES[state.zoneIdx].levels[state.levelIdx];
+  }
+
+  function levelHasScissors(lvl) {
+    const target = lvl || getCurrentLevel();
+    return (target.maxCuts || 0) > 0;
+  }
+
+  function levelHasHouseBin(lvl) {
+    const target = lvl || getCurrentLevel();
+    return Boolean(target.hasLeftover);
+  }
+
+  function getRemainingCuts() {
+    const lvl = getCurrentLevel();
+    return Math.max(0, (lvl.maxCuts || 0) - state.cutsUsed);
+  }
+
+  function renderCutCounter(restoredFromCount) {
+    const lvl = getCurrentLevel();
+    const maxCuts = lvl.maxCuts || 0;
+    const remaining = getRemainingCuts();
+    cutBeadsEl.innerHTML = "";
+
+    if (maxCuts <= 0) {
+      scissorsCradleEl.classList.remove("is-spent");
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < maxCuts; i++) {
+      const bead = document.createElement("span");
+      bead.className = "cut-bead";
+      const isLit = i < remaining;
+      if (!isLit) {
+        bead.classList.add("is-spent");
+      } else if (typeof restoredFromCount === "number" && i >= restoredFromCount) {
+        bead.classList.add("is-restored");
+      }
+      frag.appendChild(bead);
+    }
+    cutBeadsEl.appendChild(frag);
+    scissorsCradleEl.classList.toggle("is-spent", remaining <= 0);
+  }
+
+  function syncLevelToolsVisibility() {
+    const lvl = getCurrentLevel();
+    scissorsCradleEl.hidden = !levelHasScissors(lvl);
+    houseBinEl.hidden = !levelHasHouseBin(lvl);
+    renderCutCounter();
   }
 
   function levelKey(zIdx, lIdx) {
@@ -531,6 +583,15 @@
   // ======================== 待放区亚麻布垫零重叠自适应排版（REV-001） ========================
 
   function getHouseBinSafeZone() {
+    if (!levelHasHouseBin()) {
+      return {
+        enabled: false,
+        x0: state.matWidth,
+        y0: state.matHeight,
+        width: 0,
+        height: 0,
+      };
+    }
     const vw = window.innerWidth;
     let binW = 104;
     let binH = 94;
@@ -549,6 +610,7 @@
     }
     const margin = 8;
     return {
+      enabled: true,
       x0: state.matWidth - binW - rightOff - margin,
       y0: state.matHeight - binH - bottomOff - margin,
       width: binW + rightOff + margin,
@@ -582,10 +644,10 @@
     }
 
     const fullRowW = state.matWidth - padX * 2;
-    const binSafeRowW = binZone.x0 - padX;
+    const binSafeRowW = binZone.enabled ? binZone.x0 - padX : fullRowW;
     if (fullRowW <= 20) return null;
 
-    // 逐行试排：每行先判断纵坐标是否会落入小木屋高度区，若会则严格限制行宽在 binZone.x0 左侧
+    // 逐行试排：若存在小木屋安全区，纵坐标落入小木屋高度的行严格限制行宽在 binZone.x0 左侧
     const rows = [];
     let curY = padY;
     let i = 0;
@@ -598,7 +660,7 @@
       while (i < ordered.length) {
         const item = ordered[i];
         const nextRowH = Math.max(rowH, item.boxH);
-        const entersBinY = curY + nextRowH > binZone.y0;
+        const entersBinY = binZone.enabled && curY + nextRowH > binZone.y0;
         const allowedW = entersBinY ? binSafeRowW : fullRowW;
         const neededW = rowItems.length === 0 ? item.boxW : rowW + gapX + item.boxW;
 
@@ -623,15 +685,16 @@
     const usableH = state.matHeight - padY * 2;
     if (totalH > usableH) return null;
 
-    // 计算安全垂直居中偏移（不能因下移导致原本在小木屋上方的行压进小木屋！）
+    // 计算安全垂直居中偏移（存在小木屋时，不能因下移导致上方满宽行压进小木屋！）
     let maxShiftY = Math.max(0, Math.floor((usableH - totalH) / 2));
-    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-      const row = rows[rIdx];
-      // 若本行宽度超出小木屋左侧边界，它绝对不能下移进入 binZone.y0
-      if (padX + row.width > binZone.x0) {
-        const safeDown = Math.floor(binZone.y0 - (row.y + row.height));
-        if (safeDown < 0) return null;
-        maxShiftY = Math.min(maxShiftY, safeDown);
+    if (binZone.enabled) {
+      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+        const row = rows[rIdx];
+        if (padX + row.width > binZone.x0) {
+          const safeDown = Math.floor(binZone.y0 - (row.y + row.height));
+          if (safeDown < 0) return null;
+          maxShiftY = Math.min(maxShiftY, safeDown);
+        }
       }
     }
     const shiftY = Math.max(0, maxShiftY);
@@ -640,7 +703,7 @@
     for (let rIdx = 0; rIdx < rows.length; rIdx++) {
       const row = rows[rIdx];
       const ry = row.y + shiftY;
-      const entersBinY = ry + row.height > binZone.y0;
+      const entersBinY = binZone.enabled && ry + row.height > binZone.y0;
       const rowAvailW = entersBinY ? binSafeRowW : fullRowW;
       let cx = padX + Math.max(0, Math.floor((rowAvailW - row.width) / 2));
 
@@ -649,11 +712,11 @@
         const px = cx + Math.floor(tiltPad / 2);
         const py = ry + Math.floor((row.height - item.boxH) / 2) + Math.floor(tiltPad / 2);
 
-        // 严格边界与小木屋零碰撞核验
+        // 严格边界与（如有）小木屋零碰撞核验
         if (px < 10 || py < 10) return null;
         if (px + item.w + 3 > state.matWidth - 10) return null;
         if (py + item.h + lipH + 3 > state.matHeight - 10) return null;
-        if (px + item.w + 4 > binZone.x0 && py + item.h + lipH + 4 > binZone.y0) return null;
+        if (binZone.enabled && px + item.w + 4 > binZone.x0 && py + item.h + lipH + 4 > binZone.y0) return null;
 
         placements.push({
           piece: item.p,
@@ -858,8 +921,9 @@
   // ======================== 历史快照与盘面占用检查 ========================
 
   function pushHistory() {
-    state.history.push(
-      state.pieces.map((p) => ({
+    state.history.push({
+      cutsUsed: state.cutsUsed,
+      pieces: state.pieces.map((p) => ({
         id: p.id,
         color: p.color,
         cells: p.cells.map(([r, c]) => [r, c]),
@@ -869,8 +933,8 @@
         x: p.x,
         y: p.y,
         tilt: p.tilt,
-      }))
-    );
+      })),
+    });
     if (state.history.length > 60) state.history.shift();
     syncActionButtons();
   }
@@ -930,6 +994,7 @@
     state.levelIdx = levelIdx;
     state.isWon = false;
     state.isBusy = false;
+    state.cutsUsed = 0;
     state.history = [];
     state.hasActedThisLevel = false;
     state.nextPieceSeq = 1;
@@ -951,14 +1016,18 @@
     saveLastCursor();
     renderZoneBeads();
     renderLevelBeads();
+    syncLevelToolsVisibility();
     computeLayoutMetrics();
     renderBoardGrid();
     layoutMatPiecesInitial();
     renderAllPieces();
     resetIdleTimer();
 
-    // 启蒙第 1 关（纯拖放）与第 3 关（首次剪刀）：2 秒未操作时轻柔演示（零文字教学）
-    if ((!opts || !opts.skipTeach) && zoneIdx === 0 && (levelIdx === 0 || levelIdx === 2)) {
+    // 零文字温和示范：启蒙前 2 关（纯拖放）与蓝区第 1 关（首次解锁限次剪刀）
+    const shouldAutoTeach =
+      (!opts || !opts.skipTeach) &&
+      ((zoneIdx === 0 && (levelIdx === 0 || levelIdx === 1)) || (zoneIdx === 2 && levelIdx === 0));
+    if (shouldAutoTeach) {
       state.introTeachTimer = window.setTimeout(() => {
         state.introTeachTimer = null;
         if (!state.hasActedThisLevel && !state.isWon && !state.activeBlockDrag && !state.activeScissorsDrag) {
@@ -1279,6 +1348,7 @@
 
   function onScissorsPointerDown(e) {
     if (state.isWon || state.isBusy) return;
+    if (!levelHasScissors()) return;
     if (e.pointerType === "mouse" && e.button !== undefined && e.button !== 0) return;
     if (state.activeBlockDrag) return;
     if (state.activeScissorsDrag) {
@@ -1292,12 +1362,27 @@
     e.preventDefault();
     state.hasActedThisLevel = true;
     hideHint();
-    undoBtn.classList.remove("is-beckoning");
     hintBtn.classList.remove("is-beckoning");
     if (state.introTeachTimer) {
       window.clearTimeout(state.introTeachTimer);
       state.introTeachTimer = null;
     }
+
+    // DEC-011 / DEC-012：剩余剪裁次数用完时锁定，轻点轻晃并温和脉动撤销键（零挫败）
+    if (getRemainingCuts() <= 0) {
+      PuzzleAudio.bump();
+      scissorsCradleEl.classList.remove("is-wiggle");
+      void scissorsCradleEl.offsetWidth;
+      scissorsCradleEl.classList.add("is-wiggle");
+      scheduleTimer(() => scissorsCradleEl.classList.remove("is-wiggle"), 480);
+      if (state.history.length > 0) {
+        undoBtn.classList.add("is-beckoning");
+      }
+      resetIdleTimer();
+      return;
+    }
+
+    undoBtn.classList.remove("is-beckoning");
 
     let hasCapture = false;
     try {
@@ -1454,6 +1539,7 @@
   }
 
   function performCutOnPiece(pieceId, axis, pos, burstX, burstY) {
+    if (getRemainingCuts() <= 0) return false;
     const idx = state.pieces.findIndex((p) => p.id === pieceId && p.location === "mat");
     if (idx < 0) return false;
 
@@ -1462,6 +1548,7 @@
     if (!parts || parts.length < 2) return false;
 
     pushHistory();
+    state.cutsUsed += 1;
     const step = state.matCellSize + state.matCellGap;
     const newIds = [];
     const created = parts.map((part, partIdx) => {
@@ -1489,6 +1576,7 @@
     state.selectedPieceId = created[0].id;
     PuzzleAudio.snip();
     spawnSparkleBurst(burstX, burstY, 16);
+    renderCutCounter();
     renderAllPieces(newIds);
     return true;
   }
@@ -1694,6 +1782,7 @@
   function computeLiveHint() {
     const lvl = getCurrentLevel();
     const occ = buildOccupiedMatrix(null);
+    const remainingCuts = getRemainingCuts();
 
     // 1. 构建剩余空凹槽掩码
     const emptyMask = Array.from({ length: lvl.rows }, (_, r) =>
@@ -1703,13 +1792,13 @@
       .filter((p) => p.location === "mat")
       .map((p) => ({ id: p.id, cells: p.cells }));
 
-    // 1a. 优先尝试 0 刀直放：启蒙关优先不旋转；若因玩家主动旋歪导致不旋转无法 0 刀解，则回退允许旋转，绝不引导把免剪木块剪碎！
+    // 1a. 优先尝试 0 刀直放：启蒙关优先不旋转；若因玩家主动旋歪导致不旋转无法 0 刀解，则回退允许旋转提示旋回
     let direct = null;
     if (lvl.noRotate) {
-      direct = solveTiling(lvl.rows, lvl.cols, emptyMask, matPieces, false, 6000);
+      direct = solveTiling(lvl.rows, lvl.cols, emptyMask, matPieces, false, 12000);
     }
     if (!direct) {
-      direct = solveTiling(lvl.rows, lvl.cols, emptyMask, matPieces, true, 6000);
+      direct = solveTiling(lvl.rows, lvl.cols, emptyMask, matPieces, true, 12000);
     }
     if (direct && direct.length > 0) {
       const next = direct[0];
@@ -1723,44 +1812,49 @@
       };
     }
 
-    // 1b. 需要剪裁时：对比严格免旋转解与允许旋转解的剪刀次数，优先更少剪刀次数（避免启蒙关因旋歪多剪）
-    const solWithRot = solvePuzzleWithCuts(lvl.rows, lvl.cols, emptyMask, matPieces, {
-      allowRotate: true,
-      maxCuts: 2,
-      budget: 28000,
-    });
-    const solNoRot = lvl.noRotate
-      ? solvePuzzleWithCuts(lvl.rows, lvl.cols, emptyMask, matPieces, {
-          allowRotate: false,
-          maxCuts: 2,
-          budget: 20000,
-        })
-      : null;
+    // 1b. 需要剪裁时：严格受当前 remainingCuts 上限约束（DEC-012）
+    if (remainingCuts > 0) {
+      const solWithRot = solvePuzzleWithCuts(lvl.rows, lvl.cols, emptyMask, matPieces, {
+        allowRotate: true,
+        maxCuts: remainingCuts,
+        budget: 65000,
+      });
+      const solNoRot = lvl.noRotate
+        ? solvePuzzleWithCuts(lvl.rows, lvl.cols, emptyMask, matPieces, {
+            allowRotate: false,
+            maxCuts: remainingCuts,
+            budget: 24000,
+          })
+        : null;
 
-    let bestCutSol = solWithRot;
-    if (solNoRot && (!solWithRot || solNoRot.cuts.length <= solWithRot.cuts.length)) {
-      bestCutSol = solNoRot;
+      let bestCutSol = solWithRot;
+      if (solNoRot && (!solWithRot || solNoRot.cuts.length <= solWithRot.cuts.length)) {
+        bestCutSol = solNoRot;
+      }
+
+      if (bestCutSol && bestCutSol.cuts.length > 0) {
+        const firstCut = bestCutSol.cuts[0];
+        return {
+          type: "cut",
+          pieceId: firstCut.pieceId,
+          axis: firstCut.axis,
+          pos: firstCut.pos,
+        };
+      }
     }
 
-    if (bestCutSol && bestCutSol.cuts.length > 0) {
-      const firstCut = bestCutSol.cuts[0];
-      return {
-        type: "cut",
-        pieceId: firstCut.pieceId,
-        axis: firstCut.axis,
-        pos: firstCut.pos,
-      };
-    }
-
-    // 2. 若盘内已有误放木块挡住了出路，检查把所有木块拿出后当前木块组是否仍可解
+    // 2. 若盘内已有误放木块挡住了出路，严格在当前 remainingCuts 约束下检查拿出后是否仍可解
     const placedPieces = state.pieces.filter((p) => p.location === "tray");
     if (placedPieces.length > 0) {
       const allPieces = state.pieces.map((p) => ({ id: p.id, cells: p.cells }));
-      const fullSol = solvePuzzleWithCuts(lvl.rows, lvl.cols, lvl.mask, allPieces, {
-        allowRotate: true,
-        maxCuts: 2,
-        budget: 24000,
-      });
+      const fullSol =
+        remainingCuts > 0
+          ? solvePuzzleWithCuts(lvl.rows, lvl.cols, lvl.mask, allPieces, {
+              allowRotate: true,
+              maxCuts: remainingCuts,
+              budget: 52000,
+            })
+          : solveTiling(lvl.rows, lvl.cols, lvl.mask, allPieces, true, 16000);
       if (fullSol) {
         return {
           type: "lift",
@@ -1769,7 +1863,7 @@
       }
     }
 
-    // 3. 当前已剪碎导致无解：温和引导点撤销键（绝无失败弹窗）
+    // 3. 当前已剪偏或剩余次数不足导致无解：温和引导点撤销键（点 2 次自动撤销恢复剪刀次数）
     if (state.history.length > 0) {
       return { type: "undo" };
     }
@@ -1957,6 +2051,7 @@
     }
 
     if (action.type === "cut") {
+      if (getRemainingCuts() <= 0) return;
       // 实体剪刀自动飞去对准切缝 → 张口 → 咔嚓剪断 → 飞回托座！
       const pieceEl = matPiecesLayerEl.querySelector(`[data-piece-id="${action.pieceId}"]`);
       if (!pieceEl) return;
@@ -2019,9 +2114,13 @@
     resetFloatingScissorsImmediate();
     safeWoodTap();
     hideHint();
-    state.pieces = state.history.pop();
+    const prevRemaining = getRemainingCuts();
+    const snap = state.history.pop();
+    state.pieces = snap.pieces;
+    state.cutsUsed = snap.cutsUsed || 0;
     const firstMat = state.pieces.find((p) => p.location === "mat");
     state.selectedPieceId = firstMat ? firstMat.id : null;
+    renderCutCounter(getRemainingCuts() > prevRemaining ? prevRemaining : undefined);
     renderAllPieces();
     resetIdleTimer();
   }
@@ -2067,15 +2166,15 @@
     saveSolvedSet();
     renderLevelBeads();
 
-    // 多余木块依次欢快跳进右下角掀盖笑脸小木屋！
+    // 多余木块依次欢快跳进右下角掀盖笑脸小木屋（仅在存在余料且小木屋可见的关卡播放）
     const leftovers = state.pieces.filter((p) => p.location === "mat");
-    const binRect = houseBinEl.getBoundingClientRect();
-    const matRect = matEl.getBoundingClientRect();
-    const targetX = binRect.left - matRect.left + binRect.width * 0.28;
-    const targetY = binRect.top - matRect.top + binRect.height * 0.25;
-
     let finishDelay = 340;
-    if (leftovers.length > 0) {
+    if (leftovers.length > 0 && levelHasHouseBin()) {
+      const binRect = houseBinEl.getBoundingClientRect();
+      const matRect = matEl.getBoundingClientRect();
+      const targetX = binRect.left - matRect.left + binRect.width * 0.28;
+      const targetY = binRect.top - matRect.top + binRect.height * 0.25;
+
       houseBinEl.classList.add("is-open");
       leftovers.forEach((p, idx) => {
         scheduleTimer(() => {

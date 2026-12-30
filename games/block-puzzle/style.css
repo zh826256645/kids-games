@@ -316,7 +316,7 @@ body.is-dragging-item * {
   touch-action: none;
 }
 
-/* 右下角掀盖笑脸小木屋收纳箱 */
+/* 右下角掀盖笑脸小木屋收纳箱（DEC-013：仅在存在余料的关卡显示） */
 .house-bin {
   position: absolute;
   right: 16px;
@@ -326,6 +326,10 @@ body.is-dragging-item * {
   z-index: 2;
   pointer-events: none;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.house-bin[hidden] {
+  display: none !important;
 }
 
 .house-bin-svg {
@@ -635,12 +639,92 @@ body.is-dragging-item * {
   pointer-events: none;
 }
 
+.scissors-cradle[hidden] {
+  display: none !important;
+}
+
 .scissors-cradle.is-empty {
   background-color: #efe2cb;
   border-color: rgba(255, 255, 255, 0.65);
   box-shadow:
     inset 0 4px 9px rgba(92, 66, 44, 0.2),
     0 3px 0 var(--wood-maple-lip);
+}
+
+/* DEC-011 / DEC-012：剪裁次数用完时的温和淡化锁定态（零文字零数字，轻点引导撤销） */
+.scissors-cradle.is-spent {
+  background-color: #e6dac6;
+  border-color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  box-shadow:
+    inset 0 3px 7px rgba(92, 66, 44, 0.16),
+    0 4px 0 #c7b59a,
+    0 6px 12px rgba(92, 66, 44, 0.1);
+}
+
+.scissors-cradle.is-spent::after {
+  border-color: rgba(138, 114, 86, 0.24);
+}
+
+.scissors-cradle.is-spent .cradle-scissors-home {
+  opacity: 0.42;
+  filter: grayscale(0.45);
+}
+
+/* 零文字实木计数亮珠托槽（紧贴剪刀托座正上方，不增加底栏宽度） */
+.cut-beads-pill {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 3.5px 8px;
+  border-radius: 999px;
+  background-color: #f6ecdc;
+  border: 2px solid #fffaf0;
+  box-shadow:
+    inset 0 2px 3px rgba(102, 74, 44, 0.14),
+    0 3px 7px rgba(84, 58, 34, 0.18);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.cut-beads-pill:empty {
+  display: none;
+}
+
+.cut-bead {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: var(--wood-coral);
+  background-image: radial-gradient(circle at 32% 28%, rgba(255, 252, 245, 0.78) 0%, transparent 56%);
+  border: 1.5px solid #fffaf0;
+  box-shadow:
+    inset 0 -2px 3px rgba(120, 56, 40, 0.28),
+    0 2px 0 var(--wood-coral-lip);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cut-bead.is-spent {
+  background-color: #d6c3a8;
+  background-image: none;
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 2px 4px rgba(84, 58, 34, 0.3);
+  transform: scale(0.84);
+}
+
+.cut-bead.is-restored {
+  animation: cut-bead-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cut-bead-pop {
+  0% { transform: scale(0.72); }
+  55% { transform: scale(1.28); }
+  100% { transform: scale(1); }
 }
 
 .scissors-cradle.is-wiggle {
@@ -667,8 +751,9 @@ body.is-dragging-item * {
 }
 
 .cradle-scissors-home {
-  width: 62px;
-  height: 62px;
+  width: 58px;
+  height: 58px;
+  margin-top: 4px;
   display: flex;
   align-items: center;
   justify-content: center;

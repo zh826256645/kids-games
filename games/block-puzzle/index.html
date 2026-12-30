@@ -121,8 +121,9 @@
         </div>
 
         <div class="action-dock">
-          <!-- 实体圆头儿童安全剪刀专属原木托座（可抓起拖动去剪木块） -->
+          <!-- 实体圆头儿童安全剪刀专属原木托座（含零文字实木计数亮珠，纯拼关隐藏） -->
           <div class="scissors-cradle wood-grain" id="scissors-cradle" role="button" tabindex="0" aria-label="拖动剪刀剪木块">
+            <div class="cut-beads-pill" id="cut-beads" aria-hidden="true"></div>
             <svg class="cradle-ghost" viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <path d="M24 22 L48 40 M24 42 L48 24" stroke="currentColor" stroke-width="4" stroke-dasharray="4 4" stroke-linecap="round" />
               <circle cx="17" cy="20" r="7" stroke="currentColor" stroke-width="3" stroke-dasharray="4 4" />
@@ -175,24 +176,38 @@
         </div>
 
         <div class="win-showcase" aria-hidden="true">
-          <svg viewBox="0 0 180 112" width="166" height="104" fill="none">
-            <g transform="translate(14 26) rotate(-7)">
-              <rect x="0" y="6" width="66" height="54" rx="17" fill="#6D8C65" />
-              <rect x="0" y="0" width="66" height="54" rx="17" fill="#91B088" stroke="#FFFDF8" stroke-opacity="0.45" stroke-width="2.4" />
-              <path d="M18 24 Q23 18 28 24" stroke="#41583B" stroke-width="3" stroke-linecap="round" />
-              <path d="M38 24 Q43 18 48 24" stroke="#41583B" stroke-width="3" stroke-linecap="round" />
-              <ellipse cx="14" cy="32" rx="5" ry="3" fill="#E69A87" opacity="0.52" />
-              <ellipse cx="52" cy="32" rx="5" ry="3" fill="#E69A87" opacity="0.52" />
-              <path d="M27 33 Q33 40 39 33" stroke="#41583B" stroke-width="3" stroke-linecap="round" />
+          <svg viewBox="0 0 186 116" width="170" height="106" fill="none">
+            <!-- 左：鼠尾草绿 L 形开心笑脸木块 -->
+            <g transform="translate(14 14) rotate(-5)">
+              <g fill="#6D8C65">
+                <rect x="0" y="6" width="38" height="74" rx="14" />
+                <rect x="0" y="42" width="76" height="38" rx="14" />
+              </g>
+              <g fill="#91B088">
+                <rect x="0" y="0" width="38" height="74" rx="14" />
+                <rect x="0" y="36" width="76" height="38" rx="14" />
+              </g>
+              <path d="M10 53 Q15 47 20 53" stroke="#41583B" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M26 53 Q31 47 36 53" stroke="#41583B" stroke-width="2.8" stroke-linecap="round" />
+              <ellipse cx="9" cy="60" rx="4.2" ry="2.4" fill="#E69A87" opacity="0.54" />
+              <ellipse cx="37" cy="60" rx="4.2" ry="2.4" fill="#E69A87" opacity="0.54" />
+              <path d="M18 60 Q23 66 28 60" stroke="#41583B" stroke-width="2.8" stroke-linecap="round" />
             </g>
-            <g transform="translate(96 22) rotate(7)">
-              <rect x="0" y="6" width="68" height="54" rx="17" fill="#C29A47" />
-              <rect x="0" y="0" width="68" height="54" rx="17" fill="#E9C16D" stroke="#FFFDF8" stroke-opacity="0.5" stroke-width="2.4" />
-              <path d="M19 24 Q24 18 29 24" stroke="#6E521C" stroke-width="3" stroke-linecap="round" />
-              <path d="M39 24 Q44 18 49 24" stroke="#6E521C" stroke-width="3" stroke-linecap="round" />
-              <ellipse cx="15" cy="32" rx="5" ry="3" fill="#DC856B" opacity="0.5" />
-              <ellipse cx="53" cy="32" rx="5" ry="3" fill="#DC856B" opacity="0.5" />
-              <path d="M28 33 Q34 40 40 33" stroke="#6E521C" stroke-width="3" stroke-linecap="round" />
+            <!-- 右：松果暖黄 T 形开心笑脸木块（与 L 形遥相咬合） -->
+            <g transform="translate(86 18) rotate(5)">
+              <g fill="#C29A47">
+                <rect x="0" y="6" width="84" height="36" rx="14" />
+                <rect x="24" y="6" width="36" height="72" rx="14" />
+              </g>
+              <g fill="#E9C16D">
+                <rect x="0" y="0" width="84" height="36" rx="14" />
+                <rect x="24" y="0" width="36" height="72" rx="14" />
+              </g>
+              <path d="M27 18 Q32 12 37 18" stroke="#6E521C" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M47 18 Q52 12 57 18" stroke="#6E521C" stroke-width="2.8" stroke-linecap="round" />
+              <ellipse cx="23" cy="25" rx="4.4" ry="2.5" fill="#DC856B" opacity="0.5" />
+              <ellipse cx="61" cy="25" rx="4.4" ry="2.5" fill="#DC856B" opacity="0.5" />
+              <path d="M37 25 Q42 31 47 25" stroke="#6E521C" stroke-width="2.8" stroke-linecap="round" />
             </g>
           </svg>
         </div>
