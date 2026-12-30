@@ -206,13 +206,13 @@
             ${woodSheen(200)}
             <!-- 前挡风 -->
             <rect x="134" y="22" width="22" height="56" rx="7" fill="#7D9BAE" stroke="#4D3D2F" stroke-width="2.2"/>
-            <!-- 车顶木质行李架 -->
+            <!-- 车顶木质行李架（三根竖向支撑柱置于两条横轨下方并补齐原木描边，衔接利落清晰） -->
             <rect x="34" y="23" width="84" height="54" rx="10" fill="#7B9B73" stroke="#53704C" stroke-width="2"/>
+            <rect x="52" y="33" width="6" height="34" rx="1.5" fill="#DFC59D" stroke="#6B5039" stroke-width="1.5"/>
+            <rect x="73" y="33" width="6" height="34" rx="1.5" fill="#DFC59D" stroke="#6B5039" stroke-width="1.5"/>
+            <rect x="94" y="33" width="6" height="34" rx="1.5" fill="#DFC59D" stroke="#6B5039" stroke-width="1.5"/>
             <rect x="44" y="30" width="64" height="6" rx="3" fill="#E8D4B4" stroke="#6B5039" stroke-width="1.5"/>
             <rect x="44" y="64" width="64" height="6" rx="3" fill="#E8D4B4" stroke="#6B5039" stroke-width="1.5"/>
-            <rect x="52" y="34" width="6" height="32" rx="2" fill="#D5BC96"/>
-            <rect x="73" y="34" width="6" height="32" rx="2" fill="#D5BC96"/>
-            <rect x="94" y="34" width="6" height="32" rx="2" fill="#D5BC96"/>
             ${headlights(182)}
           </svg>`;
 
