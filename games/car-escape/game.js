@@ -902,15 +902,28 @@
       });
     });
 
-    // 返回首页轻叩音效
+    // 返回首页：保留原生 <a href> 零阻断直达，仅温和触发轻叩音效与按下态
+    let lastHomeTapAt = 0;
+    const playHomeTap = () => {
+      try {
+        if (WoodAudio) WoodAudio.woodTap();
+      } catch (_) {
+        // 音频受限时静默忽略，绝不阻断返回首页
+      }
+    };
+    homeBtn.addEventListener("pointerdown", () => {
+      lastHomeTapAt = Date.now();
+      homeBtn.classList.add("is-pressed");
+      playHomeTap();
+    });
+    const clearHomePressed = () => homeBtn.classList.remove("is-pressed");
+    homeBtn.addEventListener("pointercancel", clearHomePressed);
+    homeBtn.addEventListener("pointerleave", clearHomePressed);
     homeBtn.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      homeBtn.classList.add("is-pressed");
-      WoodAudio.woodTap();
-      window.setTimeout(() => {
-        window.location.href = homeBtn.getAttribute("href");
-      }, 100);
+      if (Date.now() - lastHomeTapAt > 400) {
+        playHomeTap();
+      }
     });
 
     // 灯泡实时 BFS 智能提示
@@ -990,6 +1003,11 @@
     window.addEventListener("resize", computeLayoutMetrics);
     window.addEventListener("orientationchange", () => {
       window.setTimeout(computeLayoutMetrics, 80);
+    });
+    // 防止浏览器往返缓存（bfcache）恢复时残留按下态或活跃拖拽
+    window.addEventListener("pageshow", () => {
+      homeBtn.classList.remove("is-pressed");
+      cancelActiveDrag();
     });
   }
 

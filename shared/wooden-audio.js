@@ -26,35 +26,48 @@
   }
 
   function ensureContext() {
-    const AudioCtx = global.AudioContext || global.webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!ctx) ctx = new AudioCtx();
-    if (ctx.state === "suspended") ctx.resume();
-    return ctx;
+    try {
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!ctx) ctx = new AudioCtx();
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        const resumed = ctx.resume();
+        if (resumed && typeof resumed.catch === "function") {
+          resumed.catch(() => {});
+        }
+      }
+      return ctx;
+    } catch (_) {
+      return null;
+    }
   }
 
   function playTone(freqStart, freqEnd, duration, type, peakGain) {
     if (isMuted()) return;
-    const audio = ensureContext();
-    if (!audio) return;
+    try {
+      const audio = ensureContext();
+      if (!audio) return;
 
-    const now = audio.currentTime;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration * 0.75);
+      const now = audio.currentTime;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration * 0.75);
+      }
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (_) {
+      // 音频受限或异常时静默降级，绝不阻断用户交互
     }
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
   }
 
   global.WoodenAudio = {

@@ -97,7 +97,6 @@
         soundBtn.addEventListener("click", () => {
           window.WoodenAudio.toggleMute();
           syncSoundButton();
-        window.WoodenFullscreen.mountButton(document.getElementById("fullscreen-toggle"));
         });
         syncSoundButton();
         window.WoodenFullscreen.mountButton(document.getElementById("fullscreen-toggle"));
@@ -180,18 +179,41 @@
 
           card.append(visual, play);
 
-          // 轻叩木块音效 + 按下动画后再跳转
+          // 原生 <a href> 零阻断直达，仅在按下/点击时温和触发木块轻叩音效与按下态
+          let lastTapAt = 0;
+          const playSafeTap = () => {
+            try {
+              if (window.WoodenAudio) window.WoodenAudio.woodTap();
+            } catch (_) {
+              // 音频受限时静默忽略，绝不阻断跳转
+            }
+          };
+
+          card.addEventListener("pointerdown", () => {
+            lastTapAt = Date.now();
+            card.classList.add("is-pressed");
+            playSafeTap();
+          });
+
+          const clearPressed = () => card.classList.remove("is-pressed");
+          card.addEventListener("pointercancel", clearPressed);
+          card.addEventListener("pointerleave", clearPressed);
+
           card.addEventListener("click", (e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
-            card.classList.add("is-pressed");
-            window.WoodenAudio.woodTap();
-            setTimeout(() => {
-              window.location.href = game.path;
-            }, 110);
+            if (Date.now() - lastTapAt > 400) {
+              playSafeTap();
+            }
           });
 
           container.appendChild(card);
+        });
+
+        // 防止浏览器往返缓存（bfcache）返回首页时残留按下态
+        window.addEventListener("pageshow", () => {
+          container.querySelectorAll(".wood-block.is-pressed").forEach((el) => {
+            el.classList.remove("is-pressed");
+          });
         });
       })();
     </script>

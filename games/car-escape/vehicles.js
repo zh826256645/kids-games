@@ -330,32 +330,45 @@
    */
   let audioCtx = null;
   function getCtx() {
-    if (global.WoodenAudio && global.WoodenAudio.isMuted()) return null;
-    const AudioCtx = global.AudioContext || global.webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!audioCtx) audioCtx = new AudioCtx();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    return audioCtx;
+    try {
+      if (global.WoodenAudio && global.WoodenAudio.isMuted()) return null;
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        const resumed = audioCtx.resume();
+        if (resumed && typeof resumed.catch === "function") {
+          resumed.catch(() => {});
+        }
+      }
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
   }
 
   function playNote(freqStart, freqEnd, duration, type, peakGain, delaySec = 0) {
-    const ctx = getCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime + delaySec;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration * 0.8);
+    try {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delaySec;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration * 0.8);
+      }
+      gain.gain.setValueAtTime(0.0008, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (_) {
+      // 音频受限或异常时静默降级，绝不阻断游戏交互
     }
-    gain.gain.setValueAtTime(0.0008, now);
-    gain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
   }
 
   const CarEscapeAudio = {
