@@ -23,7 +23,7 @@
 全站与所有小游戏统一采用 **原木积木工坊（Montessori Wooden Toybox）** 风格：
 
 - **设计理念**：借鉴蒙氏木质玩具与 Pok Pok Playroom 的温润手作质感，低饱和暖色保护幼龄视力，让孩子安静专注、久看不刺眼。
-- **共享资源**：所有页面必须引入根目录下的共享主题与音效模块（游戏中用 `../../shared/wooden-theme.css` 和 `../../shared/wooden-audio.js`）：
+- **共享资源**：所有页面必须引入根目录下的共享主题、音效与全屏模块（游戏中用 `../../shared/wooden-theme.css`、`../../shared/wooden-audio.js`、`../../shared/wooden-fullscreen.js`）：
   - 背景底色：米白棉麻 `#F6EFE2`（`--bg-linen`）
   - 中性原木按钮：浅枫木 `#EAD9C0` / 侧边 `#C5AE8D` / 图标色 `#6B5039`
   - 四组实木漆色：
@@ -37,5 +37,5 @@
 ## 单个游戏接入规范
 
 - 每个游戏放在独立目录：`games/<slug>/index.html`。
-- 顶部使用 `.hud-bar` + `.wood-icon-btn` 提供无文字大图标导航（左上角首页房子图标返回 `../../index.html`，右上角声音/重来图标）。
+- 顶部使用 `.hud-bar` + `.wood-icon-btn` 提供无文字大图标导航（左上角首页房子图标返回 `../../index.html`，右上角提供全屏图标、声音开关和重来图标；主屏 PWA 全屏打开时全屏按钮自动隐藏）。
 - 在根目录 `games.js` 的 `window.GAMES` 中登记（配置 `theme` 预设色或自定义颜色、图形封面与路径）。

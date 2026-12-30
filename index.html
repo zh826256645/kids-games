@@ -9,7 +9,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#f6efe2" />
     <title>🧸</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="shared/icon-180.png" />
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%23DC856B'/><circle cx='50' cy='50' r='26' fill='%23F6EFE2'/></svg>"
@@ -27,13 +30,23 @@
           <span class="peg-dot peg-dot--sky"></span>
         </div>
 
-        <button
-          id="sound-toggle"
-          type="button"
-          class="wood-icon-btn wood-grain"
-          aria-label="声音开关"
-          aria-pressed="false"
-        ></button>
+        <div class="hud-group">
+          <button
+            id="fullscreen-toggle"
+            type="button"
+            class="wood-icon-btn wood-grain"
+            aria-label="全屏开关"
+            aria-pressed="false"
+          ></button>
+
+          <button
+            id="sound-toggle"
+            type="button"
+            class="wood-icon-btn wood-grain"
+            aria-label="声音开关"
+            aria-pressed="false"
+          ></button>
+        </div>
       </header>
 
       <main class="stage">
@@ -42,6 +55,7 @@
     </div>
 
     <script src="shared/wooden-audio.js"></script>
+    <script src="shared/wooden-fullscreen.js"></script>
     <script src="games.js"></script>
     <script>
       (function initWoodenToybox() {
@@ -83,8 +97,10 @@
         soundBtn.addEventListener("click", () => {
           window.WoodenAudio.toggleMute();
           syncSoundButton();
+        window.WoodenFullscreen.mountButton(document.getElementById("fullscreen-toggle"));
         });
         syncSoundButton();
+        window.WoodenFullscreen.mountButton(document.getElementById("fullscreen-toggle"));
 
         const container = document.getElementById("games-container");
         const games = Array.isArray(window.GAMES) ? window.GAMES : [];

@@ -20,9 +20,12 @@ kids-games/
 ├── index.html                # 游乐场首页（原木积木块入口）
 ├── styles.css                # 首页布局样式
 ├── games.js                  # 游戏注册表
+├── manifest.json             # iPad 主屏幕全屏 PWA 配置
 ├── shared/
 │   ├── wooden-theme.css      # 共享原木色板、木纹、圆木按钮与游戏顶栏
-│   └── wooden-audio.js       # 共享木质拟声音效（纯 Web Audio API）
+│   ├── wooden-audio.js       # 共享木质拟声音效（纯 Web Audio API）
+│   ├── wooden-fullscreen.js  # 共享全屏切换（兼容标准与 iPad Safari WebKit）
+│   └── icon-180.png / 512    # iPad 主屏幕图标
 └── games/                    # 各个独立小游戏目录
     └── <slug>/
         ├── index.html
@@ -31,7 +34,7 @@ kids-games/
 
 ## 添加一款新游戏
 
-1. 在 `games/` 下新建目录，例如 `games/balloon-pop/index.html`，引入 `../../shared/wooden-theme.css` 与 `../../shared/wooden-audio.js`，顶部使用 `.hud-bar` + `.wood-icon-btn` 提供无文字返回首页图标按钮。
+1. 在 `games/` 下新建目录，例如 `games/balloon-pop/index.html`，引入 `../../shared/wooden-theme.css`、`../../shared/wooden-audio.js` 与 `../../shared/wooden-fullscreen.js`，顶部使用 `.hud-bar` + `.wood-icon-btn` 提供无文字返回首页、全屏与声音图标按钮。
 2. 在 [games.js](games.js) 的 `window.GAMES` 中追加一项：
 
 ```js

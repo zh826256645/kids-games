@@ -103,6 +103,10 @@ body {
   touch-action: manipulation;
 }
 
+.wood-icon-btn[hidden] {
+  display: none;
+}
+
 .wood-icon-btn:active,
 .wood-icon-btn.is-pressed {
   transform: translateY(4px);
