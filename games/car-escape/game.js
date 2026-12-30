@@ -71,6 +71,7 @@
     boardInner: 384,
     activeDrag: null,
     vehicleEls: [],
+    gridCellEls: [],
     idleHintTimer: null,
     introTeachTimer: null,
     winCelebrateTimer: null,
@@ -155,6 +156,9 @@
   // ======================== 棋盘动态尺规（横竖屏零滚动、零裁切） ========================
 
   function computeLayoutMetrics() {
+    if (state.activeDrag) {
+      cancelActiveDrag();
+    }
     const zone = ZONES[state.zoneIdx];
     const size = zone.size;
     const vw = window.innerWidth;
@@ -204,15 +208,45 @@
     const zone = ZONES[state.zoneIdx];
     const size = zone.size;
     gridEl.innerHTML = "";
+    state.gridCellEls = [];
     const frag = document.createDocumentFragment();
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         const cell = document.createElement("div");
         cell.className = r === zone.exitRow ? "grid-cell grid-cell--exit-lane" : "grid-cell";
         frag.appendChild(cell);
+        state.gridCellEls.push(cell);
       }
     }
     gridEl.appendChild(frag);
+  }
+
+  function highlightDragTrack(idx, minGrid, maxBoundsGrid, clearAtStart) {
+    clearDragTrackHighlight();
+    const zone = ZONES[state.zoneIdx];
+    const size = zone.size;
+    const v = state.vehicles[idx];
+    if (!v || state.gridCellEls.length !== size * size) return;
+
+    const startGrid = state.positions[idx];
+    const isBlocked = !clearAtStart && minGrid === startGrid && maxBoundsGrid === startGrid;
+    const endCell = clearAtStart
+      ? size - 1
+      : Math.min(size - 1, maxBoundsGrid + v.len - 1);
+    const cls = isBlocked ? "grid-cell--drag-blocked" : "grid-cell--drag-track";
+
+    for (let g = Math.max(0, minGrid); g <= endCell; g++) {
+      const r = v.dir === "h" ? v.r : g;
+      const c = v.dir === "h" ? g : v.c;
+      const cellEl = state.gridCellEls[r * size + c];
+      if (cellEl) cellEl.classList.add(cls);
+    }
+  }
+
+  function clearDragTrackHighlight() {
+    for (let i = 0; i < state.gridCellEls.length; i++) {
+      state.gridCellEls[i].classList.remove("grid-cell--drag-track", "grid-cell--drag-blocked");
+    }
   }
 
   function renderVehicles() {
@@ -305,6 +339,7 @@
   // ======================== 关卡加载与切换 ========================
 
   function loadLevel(zoneIdx, levelIdx, options = {}) {
+    cancelActiveDrag();
     clearTimers();
     hideHint();
     hideWinModal();
@@ -410,8 +445,17 @@
   // ======================== 单轴磁吸拖拽引擎 ========================
 
   function onVehiclePointerDown(e, idx) {
-    if (state.isWon || state.activeDrag) return;
-    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    if (state.isWon) return;
+    if (e.pointerType === "mouse" && e.button !== undefined && e.button !== 0) return;
+
+    // 触屏保持单指锁（防止幼龄手掌或第二指误触打断）；鼠标若残留旧拖拽态，先安全收尾再开启新拖拽
+    if (state.activeDrag) {
+      if (e.pointerType === "mouse" && state.activeDrag.pointerType === "mouse") {
+        finishActiveDrag({ allowNudge: false });
+      } else {
+        return;
+      }
+    }
 
     e.preventDefault();
     clearTimers();
@@ -421,23 +465,35 @@
     const zone = ZONES[state.zoneIdx];
     const v = state.vehicles[idx];
     const el = state.vehicleEls[idx];
+    if (!v || !el) return;
+
     const startGrid = state.positions[idx];
     const bounds = getSlideBounds(zone.size, state.vehicles, state.positions, idx);
     const clearAtStart = idx === 0 && isHeroClear(zone.size, zone.exitRow, state.vehicles, state.positions);
     const maxGrid = clearAtStart ? zone.size - v.len + 1.35 : bounds.max;
 
+    let hasCapture = false;
     try {
       el.setPointerCapture(e.pointerId);
+      hasCapture = typeof el.hasPointerCapture === "function" ? el.hasPointerCapture(e.pointerId) : true;
     } catch (_) {
-      // 某些自动化模拟指针可能无 capture id
+      // 某些自动化模拟指针或受限环境可能无 capture id，完全依赖 window 全局监听兜底
+      hasCapture = false;
     }
 
+    el.classList.remove("is-nudge-h", "is-nudge-v");
     el.classList.add("is-dragging");
+    vehiclesLayerEl.classList.add("is-dragging-active");
+    document.body.classList.add("is-car-dragging");
+    highlightDragTrack(idx, bounds.min, bounds.max, clearAtStart);
     WoodAudio.woodTap();
 
     state.activeDrag = {
       idx,
+      el,
       pointerId: e.pointerId,
+      pointerType: e.pointerType || "mouse",
+      hasCapture,
       startClientX: e.clientX,
       startClientY: e.clientY,
       startGrid,
@@ -450,19 +506,40 @@
       movedPx: 0,
     };
 
-    el.addEventListener("pointermove", onVehiclePointerMove);
-    el.addEventListener("pointerup", onVehiclePointerEnd);
-    el.addEventListener("pointercancel", onVehiclePointerEnd);
+    window.addEventListener("pointermove", onGlobalPointerMove, { passive: false });
+    window.addEventListener("pointerup", onGlobalPointerEnd);
+    window.addEventListener("pointercancel", onGlobalPointerEnd);
+    window.addEventListener("blur", onDragInterrupt);
+    window.addEventListener("contextmenu", onDragContextMenu);
+    document.addEventListener("visibilitychange", onVisibilityInterrupt);
+    if (state.activeDrag.pointerType === "mouse") {
+      window.addEventListener("mouseup", onGlobalMouseUpFallback);
+    }
+    if (hasCapture) {
+      el.addEventListener("lostpointercapture", onVehicleLostPointerCapture);
+    }
   }
 
-  function onVehiclePointerMove(e) {
+  function onGlobalPointerMove(e) {
     const drag = state.activeDrag;
     if (!drag || e.pointerId !== drag.pointerId) return;
+
+    // 桌面鼠标核心防粘连兜底：左键已松开（bit 0 为 0）说明漏接了 pointerup，立即收口落格
+    if (e.pointerType === "mouse" && typeof e.buttons === "number" && (e.buttons & 1) === 0) {
+      finishActiveDrag({ allowNudge: false });
+      return;
+    }
+
     e.preventDefault();
 
     const v = state.vehicles[drag.idx];
-    const el = state.vehicleEls[drag.idx];
+    const el = drag.el;
+    if (!v || !el) {
+      cancelActiveDrag();
+      return;
+    }
     const stepPx = state.cellSize + state.cellGap;
+    if (stepPx <= 0) return;
 
     const deltaPx = v.dir === "h" ? e.clientX - drag.startClientX : e.clientY - drag.startClientY;
     drag.movedPx = Math.max(drag.movedPx, Math.abs(deltaPx));
@@ -505,19 +582,91 @@
     // 畅通态下主角向右拖出出口阈值直接触发丝滑自动出警巡航！
     const zone = ZONES[state.zoneIdx];
     if (drag.clearAtStart && clamped >= zone.size - v.len + 0.35) {
-      finishDragAndTriggerWin(el, drag);
+      finishDragAndTriggerWin();
     }
   }
 
-  function onVehiclePointerEnd(e) {
+  function onGlobalPointerEnd(e) {
     const drag = state.activeDrag;
     if (!drag || e.pointerId !== drag.pointerId) return;
+    finishActiveDrag({ allowNudge: e.type === "pointerup" });
+  }
 
-    const el = state.vehicleEls[drag.idx];
-    cleanupDragListeners(el, drag);
+  function onGlobalMouseUpFallback(e) {
+    const drag = state.activeDrag;
+    if (!drag || drag.pointerType !== "mouse") return;
+    if (e.button !== undefined && e.button !== 0 && typeof e.buttons === "number" && (e.buttons & 1) !== 0) {
+      return;
+    }
+    finishActiveDrag({ allowNudge: false });
+  }
+
+  function onVehicleLostPointerCapture(e) {
+    const drag = state.activeDrag;
+    if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+    finishActiveDrag({ allowNudge: false });
+  }
+
+  function onDragContextMenu(e) {
+    if (!state.activeDrag) return;
+    e.preventDefault();
+    finishActiveDrag({ allowNudge: false });
+  }
+
+  function onDragInterrupt() {
+    if (!state.activeDrag) return;
+    finishActiveDrag({ allowNudge: false });
+  }
+
+  function onVisibilityInterrupt() {
+    if (document.hidden && state.activeDrag) {
+      finishActiveDrag({ allowNudge: false });
+    }
+  }
+
+  function cleanupDragState(drag) {
+    if (!drag) return;
+    const el = drag.el;
+    if (el) {
+      el.classList.remove("is-dragging");
+      el.removeEventListener("lostpointercapture", onVehicleLostPointerCapture);
+      if (drag.hasCapture) {
+        try {
+          if (typeof el.hasPointerCapture !== "function" || el.hasPointerCapture(drag.pointerId)) {
+            el.releasePointerCapture(drag.pointerId);
+          }
+        } catch (_) {
+          // ignore
+        }
+      }
+    }
+
+    vehiclesLayerEl.classList.remove("is-dragging-active");
+    document.body.classList.remove("is-car-dragging");
+    clearDragTrackHighlight();
+
+    window.removeEventListener("pointermove", onGlobalPointerMove);
+    window.removeEventListener("pointerup", onGlobalPointerEnd);
+    window.removeEventListener("pointercancel", onGlobalPointerEnd);
+    window.removeEventListener("mouseup", onGlobalMouseUpFallback);
+    window.removeEventListener("blur", onDragInterrupt);
+    window.removeEventListener("contextmenu", onDragContextMenu);
+    document.removeEventListener("visibilitychange", onVisibilityInterrupt);
+  }
+
+  function finishActiveDrag(options = {}) {
+    const drag = state.activeDrag;
+    if (!drag) return;
+    state.activeDrag = null;
+    cleanupDragState(drag);
+
+    if (state.isWon) return;
 
     const zone = ZONES[state.zoneIdx];
     const v = state.vehicles[drag.idx];
+    const el = drag.el;
+    if (!zone || !v) return;
+
     const snapped = Math.round(Math.max(drag.minGrid, Math.min(drag.maxGrid, drag.curGrid)));
 
     // 幼龄防挫败捷径：畅通态下只要主角被明显向右推（>= 0.45 格或落点到最右两格），自动冲出缺口通关！
@@ -525,13 +674,11 @@
       drag.clearAtStart &&
       (drag.curGrid - drag.startGrid >= 0.45 || (snapped >= zone.size - v.len && drag.curGrid > drag.startGrid + 0.12))
     ) {
-      state.activeDrag = null;
       triggerWinSequence();
       return;
     }
 
     const finalGrid = Math.max(drag.minGrid, Math.min(zone.size - v.len, snapped));
-    state.activeDrag = null;
 
     if (finalGrid !== drag.startGrid) {
       state.history.push(state.positions.slice());
@@ -543,7 +690,7 @@
     } else {
       layoutAllVehicles();
       // 如果只是轻点小车（位移 < 8px），沿可移动轴温柔弹性晃一下提示滑动方向
-      if (drag.movedPx < 8) {
+      if (options.allowNudge !== false && el && drag.movedPx < 8) {
         const cls = v.dir === "h" ? "is-nudge-h" : "is-nudge-v";
         el.classList.remove("is-nudge-h", "is-nudge-v");
         void el.offsetWidth;
@@ -554,21 +701,15 @@
     resetIdleTimer();
   }
 
-  function cleanupDragListeners(el, drag) {
-    el.classList.remove("is-dragging");
-    el.removeEventListener("pointermove", onVehiclePointerMove);
-    el.removeEventListener("pointerup", onVehiclePointerEnd);
-    el.removeEventListener("pointercancel", onVehiclePointerEnd);
-    try {
-      el.releasePointerCapture(drag.pointerId);
-    } catch (_) {
-      // ignore
-    }
+  function cancelActiveDrag() {
+    const drag = state.activeDrag;
+    if (!drag) return;
+    state.activeDrag = null;
+    cleanupDragState(drag);
   }
 
-  function finishDragAndTriggerWin(el, drag) {
-    cleanupDragListeners(el, drag);
-    state.activeDrag = null;
+  function finishDragAndTriggerWin() {
+    cancelActiveDrag();
     triggerWinSequence();
   }
 
@@ -576,6 +717,7 @@
 
   function triggerWinSequence() {
     if (state.isWon) return;
+    cancelActiveDrag();
     state.isWon = true;
     clearTimers();
     hideHint();
@@ -814,6 +956,7 @@
 
     // 撤销一步
     undoBtn.addEventListener("click", () => {
+      cancelActiveDrag();
       if (state.history.length === 0 || state.isWon) return;
       WoodAudio.woodTap();
       hideHint();
@@ -865,6 +1008,17 @@
     winNextBtn.addEventListener("click", () => {
       WoodAudio.woodTap();
       goToNextLevel();
+    });
+
+    // 拦截棋盘层原生拖图与右键菜单，防止桌面手势/右键打断指针流
+    vehiclesLayerEl.addEventListener("dragstart", (e) => {
+      e.preventDefault();
+    });
+    vehiclesLayerEl.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (state.activeDrag) {
+        finishActiveDrag({ allowNudge: false });
+      }
     });
 
     // 视口横竖屏/尺寸变更响应

@@ -287,10 +287,33 @@ body {
   box-shadow:
     inset 0 3px 6px rgba(98, 69, 41, 0.22),
     inset 0 -2px 2px rgba(255, 252, 244, 0.45);
+  transition: background 0.14s ease, box-shadow 0.14s ease;
 }
 
 .grid-cell--exit-lane {
   background: linear-gradient(180deg, #e1c6a5 0%, #ecd6b3 100%);
+}
+
+/* 拖拽当前车的可滑行单轴木槽微亮提示（零文字空间引导） */
+.grid-cell--drag-track {
+  background: linear-gradient(180deg, #f3e4c3 0%, #faefd6 100%);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(233, 193, 109, 0.85),
+    inset 0 3px 8px rgba(176, 134, 60, 0.18),
+    0 0 8px rgba(255, 246, 224, 0.45);
+}
+
+/* 被抓住但两端完全堵死的车辆底部温和陶土提示 */
+.grid-cell--drag-blocked {
+  background: linear-gradient(180deg, #e7c6b6 0%, #efd4c5 100%);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(220, 133, 107, 0.72),
+    inset 0 3px 6px rgba(153, 77, 56, 0.16);
+}
+
+body.is-car-dragging,
+body.is-car-dragging * {
+  cursor: grabbing !important;
 }
 
 /* 车辆拖拽层（严格锁 touch-action: none） */
@@ -312,16 +335,23 @@ body {
   touch-action: none;
   cursor: grab;
   will-change: transform;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease, opacity 0.14s ease;
   filter: drop-shadow(0 6px 5px rgba(72, 48, 26, 0.24));
   z-index: 5;
+}
+
+/* 拖拽期间非活跃车辆温和退让，突出当前抓握车辆 */
+.vehicles-layer.is-dragging-active .vehicle:not(.is-dragging) {
+  opacity: 0.76;
+  filter: drop-shadow(0 4px 4px rgba(72, 48, 26, 0.18)) saturate(0.88);
 }
 
 .vehicle.is-dragging {
   cursor: grabbing;
   transition: none;
   z-index: 12;
-  filter: drop-shadow(0 12px 12px rgba(72, 48, 26, 0.3));
+  opacity: 1;
+  filter: drop-shadow(0 16px 14px rgba(72, 48, 26, 0.34)) brightness(1.05);
 }
 
 .vehicle.is-exiting {
@@ -345,8 +375,45 @@ body {
   transition: transform 0.12s ease;
 }
 
+/* 奶油暖金外轮廓选中环（横/竖车均自然贴合矩形外框，不与主角 ::before 光晕冲突） */
+.vehicle-inner::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 22px;
+  border: 3.5px solid #fffaf0;
+  box-shadow:
+    0 0 0 4px rgba(233, 193, 109, 0.78),
+    0 0 18px rgba(233, 193, 109, 0.52);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
 .vehicle.is-dragging .vehicle-inner {
-  transform: scale(1.035);
+  transform: translateY(-3px) scale(1.06);
+}
+
+.vehicle.is-dragging .vehicle-inner::after {
+  opacity: 1;
+}
+
+/* 仅桌面细指针悬停预提示，不触发 iPad 触屏粘连 hover */
+@media (hover: hover) and (pointer: fine) {
+  .vehicles-layer:not(.is-dragging-active) .vehicle:hover {
+    filter: drop-shadow(0 9px 8px rgba(72, 48, 26, 0.28)) brightness(1.03);
+    z-index: 8;
+  }
+
+  .vehicles-layer:not(.is-dragging-active) .vehicle:hover .vehicle-inner {
+    transform: translateY(-1.5px) scale(1.02);
+  }
+
+  .vehicles-layer:not(.is-dragging-active) .vehicle:hover .vehicle-inner::after {
+    opacity: 0.55;
+    border-width: 2.5px;
+    box-shadow: 0 0 0 2.5px rgba(233, 193, 109, 0.45);
+  }
 }
 
 /* 主角微暖光晕与动态闪烁顶灯 */
