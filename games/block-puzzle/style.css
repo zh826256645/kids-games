@@ -514,11 +514,11 @@ body.is-dragging-item * {
   min-width: 0;
 }
 
-/* 保护窄竖屏左右切关箭头热区不被压缩（继承 games.md 不可删护栏） */
+/* 保护窄竖屏左右切关箭头热区不被压缩（继承 games.md 不可删护栏，REV-003 加大触控热区） */
 .sb-arrow {
   flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.56);
   background-color: var(--wood-maple);
@@ -1057,8 +1057,8 @@ body.is-dragging-item * {
   }
 
   .sb-arrow {
-    width: 44px;
-    height: 44px;
+    width: 50px;
+    height: 50px;
   }
 
   .level-beads-track {
@@ -1097,7 +1097,8 @@ body.is-dragging-item * {
   }
 }
 
-@media (max-width: 620px) {
+/* REV-003: 提前至 <=720px 切换双行底部栏，彻底消除中窄竖屏豆轨裁切 */
+@media (max-width: 720px) {
   .bottom-bar {
     flex-direction: column-reverse;
     gap: 8px;
@@ -1105,6 +1106,43 @@ body.is-dragging-item * {
 
   .story-beads {
     max-width: 100%;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+
+  .sb-arrow {
+    width: 50px;
+    height: 50px;
+  }
+
+  .level-beads-track {
+    gap: 7px;
+  }
+
+  .level-bead {
+    width: 16px;
+    height: 16px;
+  }
+
+  .level-bead.is-current {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .story-beads {
+    gap: 6px;
+    padding: 5px 8px;
+  }
+
+  .sb-arrow {
+    width: 48px;
+    height: 48px;
+  }
+
+  .level-beads-track {
+    gap: 5px;
   }
 
   .level-bead {
@@ -1115,5 +1153,12 @@ body.is-dragging-item * {
   .level-bead.is-current {
     width: 19px;
     height: 19px;
+  }
+
+  .house-bin {
+    width: 68px;
+    height: 62px;
+    right: 8px;
+    bottom: 6px;
   }
 }

@@ -283,24 +283,9 @@
     state.matWidth = matW;
     state.matHeight = matH;
 
-    // 计算待放区积木单元尺规（保证所有初始大木块宽裕放得下，视觉接近盘内比例）
-    let maxPieceCols = 3;
-    let maxPieceRows = 2;
-    let totalPieceCells = 0;
-    state.pieces.forEach((p) => {
-      if (p.location !== "mat") return;
-      const b = getBounds(p.cells);
-      if (b.cols > maxPieceCols) maxPieceCols = b.cols;
-      if (b.rows > maxPieceRows) maxPieceRows = b.rows;
-      totalPieceCells += p.cells.length;
-    });
-    const safeMatW = matW - 56;
-    const safeMatH = matH - 52;
-    const fitByW = Math.floor(safeMatW / Math.max(maxPieceCols + 0.5, 4.4));
-    const fitByH = Math.floor(safeMatH / Math.max(maxPieceRows + 1.4, 3.3));
-    const fitByArea = Math.floor(Math.sqrt((safeMatW * safeMatH * 0.42) / Math.max(10, totalPieceCells)));
-    state.matCellSize = Math.max(36, Math.min(state.cellSize, fitByW, fitByH, fitByArea, 84));
-    state.matCellGap = Math.max(4, Math.round(state.matCellSize * 0.08));
+    // 初始默认待放尺规（后续 layoutMatPiecesInitial 会按真实流式排版迭代校准至零重叠）
+    state.matCellSize = Math.max(24, Math.min(state.cellSize, 84));
+    state.matCellGap = Math.max(3, Math.round(state.matCellSize * 0.08));
 
     // 应用木盒和布垫尺寸
     const wellW = state.cellSize * lvl.cols + (lvl.cols - 1) * cellGap + wellPad * 2;
@@ -543,71 +528,196 @@
     return html;
   }
 
-  // ======================== 待放区亚麻布垫自动排版 ========================
+  // ======================== 待放区亚麻布垫零重叠自适应排版（REV-001） ========================
+
+  function getHouseBinSafeZone() {
+    const vw = window.innerWidth;
+    let binW = 104;
+    let binH = 94;
+    let rightOff = 16;
+    let bottomOff = 14;
+    if (vw <= 480) {
+      binW = 68;
+      binH = 62;
+      rightOff = 8;
+      bottomOff = 6;
+    } else if (vw <= 820) {
+      binW = 86;
+      binH = 78;
+      rightOff = 12;
+      bottomOff = 10;
+    }
+    const margin = 8;
+    return {
+      x0: state.matWidth - binW - rightOff - margin,
+      y0: state.matHeight - binH - bottomOff - margin,
+      width: binW + rightOff + margin,
+      height: binH + bottomOff + margin,
+    };
+  }
+
+  function tryPackMatPieces(matPieces, unitSize, sortByHeight) {
+    const unitGap = Math.max(3, Math.round(unitSize * 0.08));
+    const lipH = Math.max(4, Math.round(unitSize * 0.085));
+    const tiltPad = 6; // 预留 ±1.8deg 倾角与厚底视觉边距
+    const padX = Math.max(12, Math.min(22, Math.round(state.matWidth * 0.036)));
+    const padY = Math.max(12, Math.min(20, Math.round(state.matHeight * 0.045)));
+    const gapX = Math.max(10, Math.min(18, Math.round(unitSize * 0.24)));
+    const gapY = Math.max(10, Math.min(18, Math.round(unitSize * 0.24)));
+    const binZone = getHouseBinSafeZone();
+
+    const ordered = matPieces.map((p, origIdx) => {
+      const dim = piecePixelDimensions(p.cells, unitSize, unitGap);
+      return {
+        p,
+        origIdx,
+        w: dim.width,
+        h: dim.height,
+        boxW: dim.width + tiltPad,
+        boxH: dim.height + lipH + tiltPad,
+      };
+    });
+    if (sortByHeight) {
+      ordered.sort((a, b) => (b.boxH !== a.boxH ? b.boxH - a.boxH : b.boxW - a.boxW));
+    }
+
+    const fullRowW = state.matWidth - padX * 2;
+    const binSafeRowW = binZone.x0 - padX;
+    if (fullRowW <= 20) return null;
+
+    // 逐行试排：每行先判断纵坐标是否会落入小木屋高度区，若会则严格限制行宽在 binZone.x0 左侧
+    const rows = [];
+    let curY = padY;
+    let i = 0;
+
+    while (i < ordered.length) {
+      const rowItems = [];
+      let rowW = 0;
+      let rowH = 0;
+
+      while (i < ordered.length) {
+        const item = ordered[i];
+        const nextRowH = Math.max(rowH, item.boxH);
+        const entersBinY = curY + nextRowH > binZone.y0;
+        const allowedW = entersBinY ? binSafeRowW : fullRowW;
+        const neededW = rowItems.length === 0 ? item.boxW : rowW + gapX + item.boxW;
+
+        if (neededW <= allowedW) {
+          rowItems.push(item);
+          rowW = neededW;
+          rowH = nextRowH;
+          i++;
+        } else if (rowItems.length === 0) {
+          // 即使单块也放不进该行可用宽度（说明 unitSize 仍偏大）
+          return null;
+        } else {
+          break;
+        }
+      }
+
+      rows.push({ items: rowItems, width: rowW, height: rowH, y: curY });
+      curY += rowH + gapY;
+    }
+
+    const totalH = rows.reduce((acc, r) => acc + r.height, 0) + Math.max(0, rows.length - 1) * gapY;
+    const usableH = state.matHeight - padY * 2;
+    if (totalH > usableH) return null;
+
+    // 计算安全垂直居中偏移（不能因下移导致原本在小木屋上方的行压进小木屋！）
+    let maxShiftY = Math.max(0, Math.floor((usableH - totalH) / 2));
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const row = rows[rIdx];
+      // 若本行宽度超出小木屋左侧边界，它绝对不能下移进入 binZone.y0
+      if (padX + row.width > binZone.x0) {
+        const safeDown = Math.floor(binZone.y0 - (row.y + row.height));
+        if (safeDown < 0) return null;
+        maxShiftY = Math.min(maxShiftY, safeDown);
+      }
+    }
+    const shiftY = Math.max(0, maxShiftY);
+
+    const placements = [];
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const row = rows[rIdx];
+      const ry = row.y + shiftY;
+      const entersBinY = ry + row.height > binZone.y0;
+      const rowAvailW = entersBinY ? binSafeRowW : fullRowW;
+      let cx = padX + Math.max(0, Math.floor((rowAvailW - row.width) / 2));
+
+      for (let k = 0; k < row.items.length; k++) {
+        const item = row.items[k];
+        const px = cx + Math.floor(tiltPad / 2);
+        const py = ry + Math.floor((row.height - item.boxH) / 2) + Math.floor(tiltPad / 2);
+
+        // 严格边界与小木屋零碰撞核验
+        if (px < 10 || py < 10) return null;
+        if (px + item.w + 3 > state.matWidth - 10) return null;
+        if (py + item.h + lipH + 3 > state.matHeight - 10) return null;
+        if (px + item.w + 4 > binZone.x0 && py + item.h + lipH + 4 > binZone.y0) return null;
+
+        placements.push({
+          piece: item.p,
+          origIdx: item.origIdx,
+          x: px,
+          y: py,
+          rx1: px - 2,
+          ry1: py - 2,
+          rx2: px + item.w + 2,
+          ry2: py + item.h + lipH + 2,
+        });
+        cx += item.boxW + gapX;
+      }
+    }
+
+    // 显式两两碰撞核验：确保任意两块之间零重叠
+    for (let a = 0; a < placements.length; a++) {
+      for (let b = a + 1; b < placements.length; b++) {
+        const pa = placements[a];
+        const pb = placements[b];
+        if (pa.rx1 < pb.rx2 && pa.rx2 > pb.rx1 && pa.ry1 < pb.ry2 && pa.ry2 > pb.ry1) {
+          return null;
+        }
+      }
+    }
+
+    return { unitSize, unitGap, placements };
+  }
 
   function layoutMatPiecesInitial() {
     const matPieces = state.pieces.filter((p) => p.location === "mat");
     if (matPieces.length === 0) return;
 
-    const padX = 24;
-    const padY = 22;
-    const binReserveW = state.matWidth <= 360 ? 86 : 112;
-    const binReserveH = state.matHeight <= 240 ? 78 : 96;
-    const usableW = Math.max(160, state.matWidth - padX * 2);
-    const usableH = Math.max(120, state.matHeight - padY * 2);
+    const maxUnit = Math.min(state.cellSize, 84);
+    let chosen = null;
 
-    // 简单优雅的流式行排布（避开右下角小木屋区域）
-    const rows = [];
-    let curRow = { items: [], width: 0, height: 0 };
-    const gapX = 20;
-    const gapY = 18;
+    // 从最舒适大尺寸向下 2px 步进迭代，找到能保证零重叠且不压小木屋的最大尺寸
+    for (let u = maxUnit; u >= 18; u -= 2) {
+      chosen = tryPackMatPieces(matPieces, u, false) || tryPackMatPieces(matPieces, u, true);
+      if (chosen) break;
+    }
 
-    matPieces.forEach((p, idx) => {
-      const dim = piecePixelDimensions(p.cells, state.matCellSize, state.matCellGap);
-      const maxRowW = rows.length >= 1 ? Math.max(180, usableW - binReserveW + 10) : usableW;
-      if (curRow.items.length > 0 && curRow.width + gapX + dim.width > maxRowW) {
-        rows.push(curRow);
-        curRow = { items: [], width: 0, height: 0 };
-      }
-      curRow.items.push({ p, dim, idx });
-      curRow.width += (curRow.items.length > 1 ? gapX : 0) + dim.width;
-      curRow.height = Math.max(curRow.height, dim.height);
-    });
-    if (curRow.items.length > 0) rows.push(curRow);
+    // 极端窄屏极限兜底
+    if (!chosen) {
+      chosen = tryPackMatPieces(matPieces, 16, true) || tryPackMatPieces(matPieces, 14, true);
+    }
 
-    const totalH = rows.reduce((acc, r) => acc + r.height, 0) + Math.max(0, rows.length - 1) * gapY;
-    let curY = padY + Math.max(0, (usableH - totalH) / 2);
-
-    const tilts = [-1.8, 1.5, -1.2, 1.8, -1.4];
-    rows.forEach((row, rIdx) => {
-      const isBottomRow = rIdx === rows.length - 1 && rows.length > 1;
-      const rowAreaW = isBottomRow ? Math.max(row.width, usableW - binReserveW) : usableW;
-      let curX = padX + Math.max(0, (rowAreaW - row.width) / 2);
-      row.items.forEach(({ p, dim, idx }) => {
-        const clamped = clampMatPosition(curX, curY + (row.height - dim.height) / 2, dim.width, dim.height);
-        p.x = clamped.x;
-        p.y = clamped.y;
-        p.tilt = tilts[idx % tilts.length];
-        curX += dim.width + gapX;
-      });
-      curY += row.height + gapY;
-    });
-
-    // 若只有一行且最后一块遮到右下角小木屋，则略向左上方轻挪
-    if (rows.length === 1 && curY > state.matHeight - binReserveH - 8) {
-      matPieces.forEach((p) => {
-        const dim = piecePixelDimensions(p.cells, state.matCellSize, state.matCellGap);
-        if (p.x + dim.width > state.matWidth - binReserveW && p.y + dim.height > state.matHeight - binReserveH) {
-          p.y = Math.max(padY, state.matHeight - binReserveH - dim.height - 10);
-        }
+    const tilts = [-1.4, 1.2, -1.0, 1.4, -1.2];
+    if (chosen) {
+      state.matCellSize = chosen.unitSize;
+      state.matCellGap = chosen.unitGap;
+      chosen.placements.forEach((pl) => {
+        pl.piece.x = pl.x;
+        pl.piece.y = pl.y;
+        pl.piece.tilt = tilts[pl.origIdx % tilts.length];
       });
     }
   }
 
   function clampMatPosition(x, y, width, height) {
-    const pad = 16;
+    const pad = 10;
+    const lipH = Math.max(4, Math.round(state.matCellSize * 0.085));
     const maxX = Math.max(pad, state.matWidth - width - pad);
-    const maxY = Math.max(pad, state.matHeight - height - pad - 8);
+    const maxY = Math.max(pad, state.matHeight - height - lipH - pad);
     return {
       x: Math.max(pad, Math.min(maxX, x)),
       y: Math.max(pad, Math.min(maxY, y)),
@@ -1550,25 +1660,37 @@
     if (document.hidden) cancelAnyDrag();
   }
 
+  function resetFloatingScissorsImmediate() {
+    floatingScissorsEl.hidden = true;
+    floatingScissorsEl.classList.remove("is-open", "is-snipping", "is-returning", "is-auto-flying");
+    scissorsCradleEl.classList.remove("is-empty");
+    shellEl.classList.remove("is-scissors-lifted");
+    document.body.classList.remove("is-dragging-item");
+    clearCutTargetHighlights();
+  }
+
   function cancelAnyDrag() {
     if (state.activeBlockDrag) finishBlockDrag(false);
     if (state.activeScissorsDrag) {
+      const drag = state.activeScissorsDrag;
       detachGlobalDragListeners();
+      if (drag.hasCapture) {
+        try {
+          scissorsCradleEl.releasePointerCapture(drag.pointerId);
+        } catch (_) {
+          // ignore
+        }
+      }
       state.activeScissorsDrag = null;
-      floatingScissorsEl.hidden = true;
-      floatingScissorsEl.classList.remove("is-open", "is-snipping", "is-returning", "is-auto-flying");
-      scissorsCradleEl.classList.remove("is-empty");
-      shellEl.classList.remove("is-scissors-lifted");
-      document.body.classList.remove("is-dragging-item");
-      clearCutTargetHighlights();
+      resetFloatingScissorsImmediate();
+      renderAllPieces();
     }
   }
 
-  // ======================== 两段式零文字灯泡提示（DEC-006） ========================
+  // ======================== 两段式零文字灯泡提示（DEC-006 / REV-002） ========================
 
   function computeLiveHint() {
     const lvl = getCurrentLevel();
-    const allowRotate = !lvl.noRotate;
     const occ = buildOccupiedMatrix(null);
 
     // 1. 构建剩余空凹槽掩码
@@ -1579,8 +1701,14 @@
       .filter((p) => p.location === "mat")
       .map((p) => ({ id: p.id, cells: p.cells }));
 
-    // 1a. 先看当前待放木块能否不剪直接填满剩余空格
-    const direct = solveTiling(lvl.rows, lvl.cols, emptyMask, matPieces, allowRotate, 6000);
+    // 1a. 优先尝试 0 刀直放：启蒙关优先不旋转；若因玩家主动旋歪导致不旋转无法 0 刀解，则回退允许旋转，绝不引导把免剪木块剪碎！
+    let direct = null;
+    if (lvl.noRotate) {
+      direct = solveTiling(lvl.rows, lvl.cols, emptyMask, matPieces, false, 6000);
+    }
+    if (!direct) {
+      direct = solveTiling(lvl.rows, lvl.cols, emptyMask, matPieces, true, 6000);
+    }
     if (direct && direct.length > 0) {
       const next = direct[0];
       return {
@@ -1593,14 +1721,27 @@
       };
     }
 
-    // 1b. 再看待放木块剪 1~2 刀能否填满剩余空格
-    const withCuts = solvePuzzleWithCuts(lvl.rows, lvl.cols, emptyMask, matPieces, {
-      allowRotate,
+    // 1b. 需要剪裁时：对比严格免旋转解与允许旋转解的剪刀次数，优先更少剪刀次数（避免启蒙关因旋歪多剪）
+    const solWithRot = solvePuzzleWithCuts(lvl.rows, lvl.cols, emptyMask, matPieces, {
+      allowRotate: true,
       maxCuts: 2,
       budget: 28000,
     });
-    if (withCuts && withCuts.cuts.length > 0) {
-      const firstCut = withCuts.cuts[0];
+    const solNoRot = lvl.noRotate
+      ? solvePuzzleWithCuts(lvl.rows, lvl.cols, emptyMask, matPieces, {
+          allowRotate: false,
+          maxCuts: 2,
+          budget: 20000,
+        })
+      : null;
+
+    let bestCutSol = solWithRot;
+    if (solNoRot && (!solWithRot || solNoRot.cuts.length <= solWithRot.cuts.length)) {
+      bestCutSol = solNoRot;
+    }
+
+    if (bestCutSol && bestCutSol.cuts.length > 0) {
+      const firstCut = bestCutSol.cuts[0];
       return {
         type: "cut",
         pieceId: firstCut.pieceId,
@@ -1614,7 +1755,7 @@
     if (placedPieces.length > 0) {
       const allPieces = state.pieces.map((p) => ({ id: p.id, cells: p.cells }));
       const fullSol = solvePuzzleWithCuts(lvl.rows, lvl.cols, lvl.mask, allPieces, {
-        allowRotate,
+        allowRotate: true,
         maxCuts: 2,
         budget: 24000,
       });
@@ -1639,6 +1780,7 @@
     matPiecesLayerEl.querySelectorAll(".is-hint-cut-piece").forEach((el) => el.classList.remove("is-hint-cut-piece"));
     clearCutTargetHighlights();
     undoBtn.classList.remove("is-beckoning");
+    rotateBtn.classList.remove("is-beckoning");
   }
 
   function showHintStep(withSound) {
@@ -1691,6 +1833,12 @@
         true
       );
       hintLayerEl.appendChild(ghost);
+
+      // 若该块需要先旋转再放入，同步选中它并柔和脉动旋转木纽扣提示孩子（零文字）
+      if (action.turns > 0) {
+        state.selectedPieceId = action.pieceId;
+        rotateBtn.classList.add("is-beckoning");
+      }
 
       // 小手从待放木块平滑拖到目标位置
       const srcRect = srcEl.getBoundingClientRect();
@@ -1864,6 +2012,9 @@
   function performUndo() {
     cancelAnyDrag();
     if (state.history.length === 0 || state.isWon || state.isBusy) return;
+    // REV-004: 撤销时统一清理剪刀返航/彩纸等异步定时器并立即复位浮空剪刀与高亮状态
+    clearAllTimers();
+    resetFloatingScissorsImmediate();
     safeWoodTap();
     hideHint();
     state.pieces = state.history.pop();
