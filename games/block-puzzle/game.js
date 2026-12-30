@@ -482,9 +482,9 @@
           </clipPath>
         </defs>
         <!-- 实木厚底唇边 -->
-        <g fill="${pal.lip}">${shapeRects(lipH, 0)}</g>
+        <g class="piece-hit-shape" fill="${pal.lip}">${shapeRects(lipH, 0)}</g>
         <!-- 实木主体 -->
-        <g fill="${pal.fill}">${shapeRects(0, 0)}</g>
+        <g class="piece-hit-shape" fill="${pal.fill}">${shapeRects(0, 0)}</g>
         <!-- 顶部温润柔光 + 底部柔阴 + 轻微木纹（无内部接缝线） -->
         <g clip-path="url(#${clipId})">
           <rect x="0" y="0" width="${width}" height="${Math.max(18, height * 0.36)}" fill="rgba(255,255,255,0.18)" />
@@ -1039,9 +1039,10 @@
     dragLayerEl.appendChild(ghost);
     origEl.style.visibility = "hidden";
 
+    const captureEl = origEl.parentElement || origEl;
     let hasCapture = false;
     try {
-      origEl.setPointerCapture(e.pointerId);
+      captureEl.setPointerCapture(e.pointerId);
       hasCapture = true;
     } catch (_) {
       hasCapture = false;
@@ -1054,6 +1055,7 @@
     state.activeBlockDrag = {
       pieceId: piece.id,
       origEl,
+      captureEl,
       ghost,
       pointerId: e.pointerId,
       pointerType: e.pointerType || "mouse",
@@ -1168,7 +1170,7 @@
 
     if (drag.hasCapture) {
       try {
-        drag.origEl.releasePointerCapture(drag.pointerId);
+        drag.captureEl.releasePointerCapture(drag.pointerId);
       } catch (_) {
         // ignore
       }

@@ -358,8 +358,8 @@ body.is-dragging-item * {
   position: absolute;
   left: 0;
   top: 0;
+  pointer-events: none;
   touch-action: none;
-  cursor: grab;
   will-change: transform;
   transform-origin: center center;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
@@ -419,6 +419,18 @@ body.is-dragging-item * {
 .piece-svg {
   display: block;
   overflow: visible;
+  pointer-events: none;
+}
+
+/* 仅实木轮廓可命中，彻底消除凹形木块透明外框空角抢占拖拽/点击/悬停光标 */
+.tray-pieces-layer .puzzle-piece:not(.is-hopping-bin) .piece-hit-shape,
+.mat-pieces-layer .puzzle-piece:not(.is-hopping-bin) .piece-hit-shape {
+  pointer-events: visiblePainted;
+  cursor: grab;
+  touch-action: none;
+}
+
+.fx-layer .piece-hit-shape {
   pointer-events: none;
 }
 
