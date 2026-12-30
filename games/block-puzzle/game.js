@@ -1148,6 +1148,16 @@
     attachGlobalDragListeners();
   }
 
+  function hitsBoardBoundary(cells, baseR, baseC, lvl) {
+    for (let i = 0; i < cells.length; i++) {
+      const r = baseR + cells[i][0];
+      const c = baseC + cells[i][1];
+      if (r < 0 || r >= lvl.rows || c < 0 || c >= lvl.cols) return true;
+      if (lvl.mask[r][c] !== 1) return true;
+    }
+    return false;
+  }
+
   function updateBlockDragVisual() {
     const drag = state.activeBlockDrag;
     if (!drag) return;
@@ -1158,8 +1168,47 @@
     const top = drag.curClientY - drag.dragH * drag.anchorRatioY - drag.liftOffsetY;
     drag.ghost.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1.03)`;
 
-    // 计算相对木盒凹槽的网格落点（宽容磁吸，适合 3.5 岁小手）
+    previewLayerEl.innerHTML = "";
+    drag.snapCandidate = null;
+
+    // 待放区木块尚未进入拖动前不触发木盒预览，避免竖屏触屏轻点旋转因上抬偏移误闪预览
+    if (drag.fromLocation === "mat" && drag.movedPx < 10) return;
+
+    const frameRect = frameEl.getBoundingClientRect();
     const wellRect = wellEl.getBoundingClientRect();
+    const matRect = matEl.getBoundingClientRect();
+
+    const pieceCenterX = left + drag.dragW / 2;
+    const pieceCenterY = top + drag.dragH / 2;
+
+    const centerOnMat =
+      pieceCenterX >= matRect.left &&
+      pieceCenterX <= matRect.right &&
+      pieceCenterY >= matRect.top &&
+      pieceCenterY <= matRect.bottom;
+    const pointerOnMat =
+      drag.curClientX >= matRect.left &&
+      drag.curClientX <= matRect.right &&
+      drag.curClientY >= matRect.top &&
+      drag.curClientY <= matRect.bottom;
+    const centerInFrame =
+      pieceCenterX >= frameRect.left &&
+      pieceCenterX <= frameRect.right &&
+      pieceCenterY >= frameRect.top &&
+      pieceCenterY <= frameRect.bottom;
+
+    // 布垫优先防误吸护栏：块中心进入布垫，或指针进入布垫且块中心已离木盒外框，立即脱离木盒
+    if (centerOnMat || (pointerOnMat && !centerInFrame)) return;
+
+    // 外木框重叠兜底：彻底离开木盒外框后绝不隔空拉回
+    const overFrame =
+      left + drag.dragW > frameRect.left &&
+      left < frameRect.right &&
+      top + drag.dragH > frameRect.top &&
+      top < frameRect.bottom;
+    if (!overFrame) return;
+
+    // 计算相对木盒凹槽的网格落点（全盘合法位扫描 + 分方向贴边/异形内壁宽容吸附）
     const step = state.cellSize + state.cellGap;
     const relX = left - (wellRect.left + state.wellPad);
     const relY = top - (wellRect.top + state.wellPad);
@@ -1169,31 +1218,45 @@
     const b = getBounds(piece.cells);
     const lvl = getCurrentLevel();
 
-    const overTray =
-      left + drag.dragW > wellRect.left - state.cellSize * 0.35 &&
-      left < wellRect.right + state.cellSize * 0.35 &&
-      top + drag.dragH > wellRect.top - state.cellSize * 0.35 &&
-      top < wellRect.bottom + state.cellSize * 0.35;
+    const outerEdgeTol = step * 1.25;
+    const matEdgeTol = step * 0.85;
+    const interiorTol = step * 0.92;
 
-    previewLayerEl.innerHTML = "";
-    drag.snapCandidate = null;
-
-    if (!overTray) return;
-
-    // 优先检查四舍五入位置，再在 ±1 邻格内寻找最近合法磁吸位（半格容差）
     let bestValid = null;
     let bestDist = Infinity;
 
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        const rr = approxR + dr;
-        const cc = approxC + dc;
-        if (rr < 0 || cc < 0 || rr + b.rows > lvl.rows || cc + b.cols > lvl.cols) continue;
+    for (let rr = 0; rr <= lvl.rows - b.rows; rr++) {
+      for (let cc = 0; cc <= lvl.cols - b.cols; cc++) {
         if (!canPlaceAt(piece.cells, rr, cc, drag.occ)) continue;
-        const dist = Math.hypot(relX - cc * step, relY - rr * step);
-        if (dist <= step * 0.78 && dist < bestDist) {
-          bestDist = dist;
-          bestValid = { r: rr, c: cc };
+
+        const dx = relX - cc * step;
+        const dy = relY - rr * step;
+        const absDx = Math.abs(dx);
+        const absDy = Math.abs(dy);
+
+        const wallX = dx !== 0 && hitsBoardBoundary(piece.cells, rr, cc + Math.sign(dx), lvl);
+        const wallY = dy !== 0 && hitsBoardBoundary(piece.cells, rr + Math.sign(dy), cc, lvl);
+
+        if (!wallX && !wallY) {
+          const dist = Math.hypot(dx, dy);
+          if (dist <= interiorTol && dist < bestDist) {
+            bestDist = dist;
+            bestValid = { r: rr, c: cc };
+          }
+          continue;
+        }
+
+        const isMatFacingX = !state.isPortrait && dx > 0 && cc + b.cols >= lvl.cols;
+        const isMatFacingY = state.isPortrait && dy > 0 && rr + b.rows >= lvl.rows;
+        const limitX = wallX ? (isMatFacingX ? matEdgeTol : outerEdgeTol) : interiorTol;
+        const limitY = wallY ? (isMatFacingY ? matEdgeTol : outerEdgeTol) : interiorTol;
+
+        if (absDx <= limitX && absDy <= limitY) {
+          const dist = Math.hypot(dx, dy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestValid = { r: rr, c: cc };
+          }
         }
       }
     }
