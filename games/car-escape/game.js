@@ -73,6 +73,9 @@
     vehicleEls: [],
     idleHintTimer: null,
     introTeachTimer: null,
+    winCelebrateTimer: null,
+    winModalTimer: null,
+    confettiTimer: null,
     hasMovedThisLevel: false,
   };
 
@@ -598,11 +601,14 @@
     }
 
     spawnWoodConfetti();
-    window.setTimeout(() => {
+    state.winCelebrateTimer = window.setTimeout(() => {
+      state.winCelebrateTimer = null;
+      if (!state.isWon) return;
       WoodAudio.celebrate();
     }, 240);
 
-    window.setTimeout(() => {
+    state.winModalTimer = window.setTimeout(() => {
+      state.winModalTimer = null;
       if (!state.isWon) return;
       winHeroShowcaseEl.innerHTML = getHeroTopSvg(state.heroType);
       winModalEl.hidden = false;
@@ -614,6 +620,10 @@
   }
 
   function spawnWoodConfetti() {
+    if (state.confettiTimer) {
+      window.clearTimeout(state.confettiTimer);
+      state.confettiTimer = null;
+    }
     confettiLayerEl.innerHTML = "";
     const colors = ["#DC856B", "#91B088", "#E9C16D", "#85ABC0", "#EAD9C0"];
     const rect = trayEl.getBoundingClientRect();
@@ -634,7 +644,8 @@
       piece.style.setProperty("--rot", `${(Math.random() - 0.5) * 520}deg`);
       confettiLayerEl.appendChild(piece);
     }
-    window.setTimeout(() => {
+    state.confettiTimer = window.setTimeout(() => {
+      state.confettiTimer = null;
       confettiLayerEl.innerHTML = "";
     }, 1300);
   }
@@ -714,14 +725,20 @@
   }
 
   function clearTimers() {
-    if (state.idleHintTimer) {
-      window.clearTimeout(state.idleHintTimer);
-      state.idleHintTimer = null;
+    const keys = [
+      "idleHintTimer",
+      "introTeachTimer",
+      "winCelebrateTimer",
+      "winModalTimer",
+      "confettiTimer",
+    ];
+    for (const k of keys) {
+      if (state[k]) {
+        window.clearTimeout(state[k]);
+        state[k] = null;
+      }
     }
-    if (state.introTeachTimer) {
-      window.clearTimeout(state.introTeachTimer);
-      state.introTeachTimer = null;
-    }
+    confettiLayerEl.innerHTML = "";
   }
 
   function resetIdleTimer() {
