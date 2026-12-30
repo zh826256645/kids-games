@@ -3,7 +3,7 @@
  *
  * 四色木珠分区（DEC-010 ~ DEC-013，共 36 关全开放）：
  * - sage（鼠尾草绿 · 启蒙 9 关，maxCuts=0，全程免旋转可通）：3×3 → 4×4，从大块矩形平滑引入 L / T / 阶梯咬合
- * - honey（松果暖黄 · 入门旋转 9 关，maxCuts=0）：4×4 纯异形拼图 + 轻点 90° 旋转（L / T / P / Z / U / W / F）
+ * - honey（松果暖黄 · 入门旋转 9 关，maxCuts=0）：4×4 纯异形拼图 + 轻点 90° 旋转（L / T / P / Z / U / 大L / 大T）
  * - sky（静谧灰蓝 · 进阶限次巧剪 9 关，maxCuts===minCuts 为 1~2 刀）：4×4 → 5×5，解锁实体限次剪刀 + 高占比异形块拆形咬合
  * - coral（陶土暖橙 · 趣味异形木盒 9 关，maxCuts===minCuts 为 1~2 刀）：4×4 ~ 5×5 趣味轮廓盒 + 异形木块限次巧剪收官
  *
@@ -513,7 +513,7 @@
             { color: "coral", cells: rect(2, 4) },
           ],
         },
-        // 1-7: 4x4 全异形大块咬合（大 L + 大阶梯 + 胖 L，3 块）
+        // 1-7: 4x4 全异形大块咬合（等臂大 L + 大 T + 对称小山凸台，3 块）
         {
           id: "sage-7",
           mask: fullMask(4, 4),
@@ -522,8 +522,8 @@
           noRotate: true,
           pieces: [
             { color: "sage", cells: shapeFromStrings(["###", "#..", "#.."]) },
-            { color: "honey", cells: shapeFromStrings(["..#", "###", "#.."]) },
-            { color: "coral", cells: shapeFromStrings(["..##", "####"]) },
+            { color: "honey", cells: shapeFromStrings(["..#", "###", "..#"]) },
+            { color: "coral", cells: shapeFromStrings([".##.", "####"]) },
           ],
         },
         // 1-8: 4x4 2x2 方块 + 大小 L 围合（4 块）
@@ -639,17 +639,17 @@
             { color: "sky", cells: rotateN(shapeFromStrings(["#.", "#.", "##"]), 2) },
           ],
         },
-        // 2-7: 4x4 W 大阶梯首秀 + L + 小 L + 竖条
+        // 2-7: 4x4 等臂大 L + L + T + 小 L 全异形零矩形旋转咬合
         {
           id: "honey-7",
           mask: fullMask(4, 4),
           minCuts: 0,
           maxCuts: 0,
           pieces: [
-            { color: "coral", cells: rotateN(shapeFromStrings(["##.", ".##", "..#"]), 1) },
-            { color: "honey", cells: rotateN(shapeFromStrings(["###", "..#"]), 2) },
-            { color: "sage", cells: rotateN(shapeFromStrings(["#.", "##"]), 1) },
-            { color: "sky", cells: rect(1, 4) },
+            { color: "coral", cells: rotateN(shapeFromStrings(["###", "#..", "#.."]), 1) },
+            { color: "honey", cells: rotateN(shapeFromStrings(["###", "..#"]), 1) },
+            { color: "sky", cells: rotateN(shapeFromStrings(["###", ".#."]), 1) },
+            { color: "sage", cells: rotateN(shapeFromStrings(["##", "#."]), 1) },
           ],
         },
         // 2-8: 4x4 5 格大 T + Z + L + 小 L 全异形零矩形
@@ -665,17 +665,17 @@
             { color: "sage", cells: rotateN(shapeFromStrings([".#", "##"]), 2) },
           ],
         },
-        // 2-9: 4x4 黄区收官：5 格小风车 F 形 + 双 L + 小 L（全异形零矩形）
+        // 2-9: 4x4 黄区收官：5 格胖拐角 P + Z + T + 小 L（全异形零矩形）
         {
           id: "honey-9",
           mask: fullMask(4, 4),
           minCuts: 0,
           maxCuts: 0,
           pieces: [
-            { color: "coral", cells: rotateN(shapeFromStrings(["##.", ".##", ".#."]), 1) },
-            { color: "sky", cells: rotateN(shapeFromStrings(["##", ".#", ".#"]), 2) },
-            { color: "honey", cells: rotateN(shapeFromStrings(["#.", "#.", "##"]), 1) },
-            { color: "sage", cells: rotateN(shapeFromStrings(["#.", "##"]), 2) },
+            { color: "coral", cells: rotateN(shapeFromStrings(["###", "##."]), 1) },
+            { color: "sky", cells: rotateN(shapeFromStrings(["##.", ".##"]), 1) },
+            { color: "honey", cells: rotateN(shapeFromStrings(["###", ".#."]), 1) },
+            { color: "sage", cells: rotateN(shapeFromStrings(["##", "#."]), 1) },
           ],
         },
       ],
@@ -687,7 +687,7 @@
       name: "进阶巧剪",
       allowRotateDefault: true,
       levels: [
-        // 3-1: 4x4 首次解锁实体限次剪刀（1 刀 · 无余料 · 一刀劈开 6 格连体双小 L，与 P + 大 L 咬合！）
+        // 3-1: 4x4 首次解锁实体限次剪刀（1 刀 · 无余料 · 一刀劈开 6 格对称小山凸台得双 3 格小 L，与 P + 大 L 咬合！）
         {
           id: "sky-1",
           mask: fullMask(4, 4),
@@ -696,7 +696,7 @@
           pieces: [
             { color: "coral", cells: rotateN(shapeFromStrings(["##.", "###"]), 1) },
             { color: "honey", cells: rotateN(shapeFromStrings(["##", ".#", ".#", ".#"]), 1) },
-            { color: "sky", cells: shapeFromStrings(["#...", "####", "...#"]) }, // 中间竖切一刀 → 双 3 格小 L！
+            { color: "sky", cells: shapeFromStrings(["####", ".##."]) }, // 正中竖切一刀 → 双 3 格小 L！
           ],
         },
         // 3-2: 4x4 1 刀精准去凸角（1 格余料首次唤醒右下笑脸小木屋！5 格大 T 切尾变 4 格 T + Z + L + T）
@@ -712,7 +712,7 @@
             { color: "sage", cells: shapeFromStrings(["###", ".#.", ".#."]) }, // 水平切尾 1 格 → 4 格 T + 1 格进小木屋！
           ],
         },
-        // 3-3: 4x4 1 刀拆 7 格大异形（一刀拆出 4 格 L + 3 格小 L，配 5 格大 T + 4 格 Z，无余料）
+        // 3-3: 4x4 1 刀拆 7 格对称宽桥（宽 5 一眼需剪 · 竖切拆出 4 格 L + 3 格小 L，配 5 格大 T + 4 格 Z，无余料）
         {
           id: "sky-3",
           mask: fullMask(4, 4),
@@ -721,21 +721,21 @@
           pieces: [
             { color: "honey", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 1) }, // 5 格大 T
             { color: "sage", cells: rotateN(shapeFromStrings([".#", "##", "#."]), 1) }, // 4 格 Z
-            { color: "coral", cells: shapeFromStrings(["#.##", "###.", "#..."]) }, // col=2 竖切 → 4 格 L + 3 格小 L！
+            { color: "coral", cells: shapeFromStrings(["#####", "#...#"]) }, // col=3 竖切 → 4 格 L + 3 格小 L！
           ],
         },
-        // 3-4: 4x4 首次 2 刀巧剪（2 颗实木亮珠！两块 8 格大异形各切一刀拆成双 T + Z + L，无余料）
+        // 3-4: 4x4 首次 2 刀巧剪（2 颗实木亮珠！两块 8 格对称大凸台各竖切一刀 → 双组 5 格 P + 3 格小 L，无余料）
         {
           id: "sky-4",
           mask: fullMask(4, 4),
           minCuts: 2,
           maxCuts: 2,
           pieces: [
-            { color: "coral", cells: shapeFromStrings(["#..#.", "#####", "#...."]) }, // col=2 竖切 → 4 格 T + 4 格 T！
-            { color: "sky", cells: shapeFromStrings(["#.##", "###.", ".##."]) }, // col=2 竖切 → 4 格 Z + 4 格 L！
+            { color: "coral", cells: shapeFromStrings(["#####", ".###."]) }, // col=2 竖切 → 3 格小 L + 5 格 P！
+            { color: "sky", cells: shapeFromStrings(["#####", ".###."]) }, // col=2 竖切 → 3 格小 L + 5 格 P！
           ],
         },
-        // 3-5: 5x5 初登场！5 格大十字风车 + 1 刀修出第 4 块 P 形（1 格余料进小木屋）
+        // 3-5: 5x5 初登场！5 格大十字风车 + 1 刀修 6 格胖 L 得第 4 块 P 形（1 格余料进小木屋）
         {
           id: "sky-5",
           mask: fullMask(5, 5),
@@ -746,61 +746,61 @@
             { color: "sage", cells: rotateN(shapeFromStrings(["###", "##."]), 1) },
             { color: "honey", cells: rotateN(shapeFromStrings(["###", "##."]), 2) },
             { color: "sky", cells: rotateN(shapeFromStrings(["###", "##."]), 3) },
-            { color: "coral", cells: shapeFromStrings(["###", "##.", "#.."]) }, // 横切去 1 格尖角 → 5 格 P 形！
+            { color: "coral", cells: shapeFromStrings(["####", "##.."]) }, // 竖切去右尾 1 格 → 5 格 P 形！
           ],
         },
-        // 3-6: 5x5 五联骨牌全明星（U + 大 T + 大 Z + 左向大 L + 1 刀修大异形得左向 P，1 格余料进小木屋）
+        // 3-6: 5x5 经典五联骨牌全明星（U + 大 T + 双 P + 1 刀修 6 格大 L 得等臂大 L，1 格余料进小木屋）
         {
           id: "sky-6",
           mask: fullMask(5, 5),
           minCuts: 1,
           maxCuts: 1,
           pieces: [
-            { color: "coral", cells: rotateN(shapeFromStrings(["##", "#.", "##"]), 1) }, // 5 格 U
+            { color: "coral", cells: rotateN(shapeFromStrings(["###", "#.#"]), 1) }, // 5 格 U
             { color: "sky", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 2) }, // 5 格大 T
-            { color: "honey", cells: rotateN(shapeFromStrings(["##.", ".#.", ".##"]), 1) }, // 5 格大 Z
-            { color: "sage", cells: rotateN(shapeFromStrings([".#", ".#", ".#", "##"]), 2) }, // 5 格左向大 L
-            { color: "sky", cells: shapeFromStrings(["##.", "###", "..#"]) }, // 横切掉底角 1 格 → 5 格左向 P！
+            { color: "honey", cells: rotateN(shapeFromStrings(["###", "##."]), 1) }, // 5 格 P
+            { color: "sage", cells: rotateN(shapeFromStrings(["###", ".##"]), 2) }, // 5 格左向 P
+            { color: "sky", cells: shapeFromStrings(["####", "#...", "#..."]) }, // 竖切去右端 1 格 → 5 格等臂大 L！
           ],
         },
-        // 3-7: 5x5 2 刀巧剪（U + 大 T + U + 一刀拆 6 格异形 + 一刀修 5 格大 L，1 格余料进小木屋）
+        // 3-7: 5x5 2 刀修双余料（双 U + 长臂大 L + 两块 6 格胖 L 各去 1 格尾进小木屋 → 双 P！）
         {
           id: "sky-7",
           mask: fullMask(5, 5),
           minCuts: 2,
           maxCuts: 2,
           pieces: [
-            { color: "coral", cells: rotateN(shapeFromStrings(["##", "#.", "##"]), 1) }, // 5 格 U
-            { color: "sky", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 2) }, // 5 格大 T
-            { color: "honey", cells: rotateN(shapeFromStrings(["##", ".#", "##"]), 1) }, // 5 格 U
-            { color: "sage", cells: shapeFromStrings(["##..", ".###", "#..."]) }, // 6 格异形（横/竖切修 4 格 L 等）
-            { color: "coral", cells: shapeFromStrings(["#...", "####", "...#"]) }, // 6 格异形一刀切两半（3+3 或配齐 6 格！）
+            { color: "coral", cells: rotateN(shapeFromStrings(["###", "#.#"]), 1) }, // 5 格 U
+            { color: "sky", cells: rotateN(shapeFromStrings(["###", "#.#"]), 2) }, // 5 格 U
+            { color: "honey", cells: rotateN(shapeFromStrings(["####", "#..."]), 1) }, // 5 格长臂大 L
+            { color: "sage", cells: shapeFromStrings(["####", "##.."]) }, // 竖切去尾 1 格 → 5 格 P！
+            { color: "coral", cells: shapeFromStrings(["####", "..##"]) }, // 竖切去尾 1 格 → 5 格左向 P！
           ],
         },
-        // 3-8: 5x5 2 刀无余料（大 W 阶梯 + 5 格大 L + 两块复合异形各切一刀 → 6 块零矩形咬合！）
+        // 3-8: 5x5 2 刀无余料（大 T + 长臂大 L + 8 格对称 H 与 7 格对称宽桥各切一刀 → 6 块全经典异形！）
         {
           id: "sky-8",
           mask: fullMask(5, 5),
           minCuts: 2,
           maxCuts: 2,
           pieces: [
-            { color: "coral", cells: rotateN(shapeFromStrings(["##.", ".##", "..#"]), 1) }, // 5 格大 W
-            { color: "honey", cells: rotateN(shapeFromStrings(["#.", "#.", "#.", "##"]), 1) }, // 5 格大 L
-            { color: "sky", cells: shapeFromStrings(["##.#.", "####.", "#...."]) }, // col=2 竖切 → 4 格 L + 4 格 T？检查：左(0,0)(0,1)(1,0)(2,0)=4L? 等等(1,1)也在左! 校准为精准 8 格块
-            { color: "sage", cells: shapeFromStrings(["#.##", "###.", ".#.."]) }, // 7 格：col=2 竖切 → 左 4 格 Z + 右 3 格小 L！
+            { color: "coral", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 1) }, // 5 格大 T
+            { color: "honey", cells: rotateN(shapeFromStrings(["####", "#..."]), 2) }, // 5 格长臂大 L
+            { color: "sky", cells: shapeFromStrings(["#..#", "####", "#..#"]) }, // 正中竖切 → 双 4 格 T！
+            { color: "sage", cells: shapeFromStrings(["#####", "#...#"]) }, // 竖切 → 3 格小 L + 4 格 L！
           ],
         },
-        // 3-9: 5x5 蓝区巅峰（2 刀无余料 · 5 格大十字 + 5 格 F + 7 格与 8 格双复合大异形各一刀！）
+        // 3-9: 5x5 蓝区巅峰（2 刀无余料 · 大 T + 胖拐角 P + 8 格对称厚 T 与 7 格对称双腿桌各一刀！）
         {
           id: "sky-9",
           mask: fullMask(5, 5),
           minCuts: 2,
           maxCuts: 2,
           pieces: [
-            { color: "coral", cells: shapeFromStrings([".#.", "###", ".#."]) }, // 5 格大十字
-            { color: "honey", cells: rotateN(shapeFromStrings(["###", "##."]), 1) }, // 5 格 P
-            { color: "sage", cells: shapeFromStrings(["###..", "##.##", "..###"]) }, // 10 格太大，下面统一收口为 <=8 格精准坐标
-            { color: "sky", cells: rotateN(shapeFromStrings(["###", "##."]), 3) },
+            { color: "coral", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 1) }, // 5 格大 T
+            { color: "honey", cells: rotateN(shapeFromStrings(["###", "##."]), 2) }, // 5 格 P
+            { color: "sky", cells: shapeFromStrings(["####", ".##.", ".##."]) }, // 正中竖切 → 双 4 格 L/J！
+            { color: "sage", cells: shapeFromStrings(["#####", ".#.#."]) }, // 竖切 → 3 格小 L + 4 格 T！
           ],
         },
       ],
@@ -812,18 +812,18 @@
       name: "趣味木盒",
       allowRotateDefault: true,
       levels: [
-        // 4-1: L 形大木盒（12 格，1 刀无余料：一刀拆 7 格大异形为 4 格 L + 3 格小 L，配 5 格歪 T！）
+        // 4-1: L 形大木盒（12 格，1 刀无余料：一刀拆 7 格对称宽桥为 4 格 L + 3 格小 L，配 5 格大 T！）
         {
           id: "coral-1",
           mask: maskFromStrings(["##..", "##..", "####", "####"]),
           minCuts: 1,
           maxCuts: 1,
           pieces: [
-            { color: "honey", cells: rotateN(shapeFromStrings([".#.", ".#.", "###"]), 1) }, // 5 格大 T
-            { color: "sage", cells: shapeFromStrings(["#.##", "###.", "#..."]) }, // col=2 竖切 → 左 4 格 L + 右 3 格小 L！
+            { color: "honey", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 1) }, // 5 格大 T
+            { color: "sage", cells: shapeFromStrings(["#####", "#...#"]) }, // col=2 竖切 → 3 格小 L + 4 格 L！
           ],
         },
-        // 4-2: 小阶梯木盒（10 格，1 刀无余料：一刀劈开 6 格双小 L + 4 格 Z 阶梯，零 1x1 碎粒！）
+        // 4-2: 小阶梯木盒（10 格，1 刀无余料：一刀劈开 6 格对称宽 U 得双小 L + 4 格 Z 阶梯！）
         {
           id: "coral-2",
           mask: maskFromStrings(["#...", "##..", "###.", "####"]),
@@ -831,10 +831,10 @@
           maxCuts: 1,
           pieces: [
             { color: "coral", cells: rotateN(shapeFromStrings(["##.", ".##"]), 1) }, // 4 格 Z
-            { color: "sky", cells: shapeFromStrings(["#...", "####", "...#"]) }, // 1 刀拆双 3 格小 L！
+            { color: "sky", cells: shapeFromStrings(["####", "#..#"]) }, // 正中竖切一刀 → 双 3 格小 L！
           ],
         },
-        // 4-3: 小窗框木盒（12 格，1 刀无余料：一刀拆双小 L，4 块小 L 围成四拐角窗框！）
+        // 4-3: 小窗框木盒（12 格，1 刀无余料：一刀劈开 6 格对称凸台，4 块小 L 围成四拐角窗框！）
         {
           id: "coral-3",
           mask: maskFromStrings(["####", "#..#", "#..#", "####"]),
@@ -843,7 +843,7 @@
           pieces: [
             { color: "honey", cells: rotateN(shapeFromStrings(["##", "#."]), 1) },
             { color: "sage", cells: rotateN(shapeFromStrings(["##", "#."]), 2) },
-            { color: "coral", cells: shapeFromStrings(["#...", "####", "...#"]) }, // 1 刀拆双 3 格小 L！
+            { color: "coral", cells: shapeFromStrings(["####", ".##."]) }, // 正中竖切一刀 → 双 3 格小 L！
           ],
         },
         // 4-4: 小房子木盒（14 格，1 刀有余料：一刀修去 5 格大 T 多余烟囱进小木屋 + 双小 L + 4 格 L 严丝合缝！）
@@ -859,7 +859,7 @@
             { color: "sage", cells: rotateN(shapeFromStrings(["##", "#."]), 2) }, // 3 格小 L
           ],
         },
-        // 4-5: 小木船木盒（12 格，1 刀无余料：一刀劈开背靠背 8 格双 L 柱当左右船舷 + 船底木条！）
+        // 4-5: 小木船木盒（12 格，1 刀无余料：一刀劈开背靠背 8 格对称厚 T 当左右船舷 + 船底木条！）
         {
           id: "coral-5",
           mask: maskFromStrings(["#..#", "#..#", "####", "####"]),
@@ -870,7 +870,7 @@
             { color: "sky", cells: shapeFromStrings(["####", ".##.", ".##."]) }, // col=2 竖切 → 左 4 格 L + 右 4 格 J 船舷！
           ],
         },
-        // 4-6: 小蘑菇木盒（15 格，1 刀无余料：5 格大 T 蘑菇柄 + 4 格 T 伞顶 + 一刀劈开左右伞檐双小 L！）
+        // 4-6: 小蘑菇木盒（15 格，1 刀无余料：5 格大 T 蘑菇柄 + 4 格 T 伞顶 + 一刀劈开 6 格对称宽 U 得左右伞檐双小 L！）
         {
           id: "coral-6",
           mask: maskFromStrings([".###.", "#####", "#####", "..#..", "..#.."]),
@@ -879,10 +879,10 @@
           pieces: [
             { color: "sage", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 1) }, // 5 格大 T
             { color: "coral", cells: rotateN(shapeFromStrings(["###", ".#."]), 2) }, // 4 格 T
-            { color: "honey", cells: shapeFromStrings(["#...", "####", "...#"]) }, // 1 刀拆左右伞檐双小 L！
+            { color: "honey", cells: shapeFromStrings(["####", "#..#"]) }, // 正中竖切一刀 → 双 3 格小 L！
           ],
         },
-        // 4-7: 胖十字小星星木盒（21 格，2 刀无余料：中心 5 格大十字 + 两块 8 格连体双 Z 各一刀绕星咬合！）
+        // 4-7: 胖十字小星星木盒（21 格，2 刀无余料：中心 5 格大十字 + 4 格 L + 6 格宽 U 与 6 格凸台各一刀拆出 4 块小 L！）
         {
           id: "coral-7",
           mask: maskFromStrings([".###.", "#####", "#####", "#####", ".###."]),
@@ -890,93 +890,39 @@
           maxCuts: 2,
           pieces: [
             { color: "honey", cells: shapeFromStrings([".#.", "###", ".#."]) }, // 5 格大十字 +
-            { color: "sky", cells: shapeFromStrings(["#..#", "####", ".##."]) }, // col=2 竖切 → 双 4 格 Z！
-            { color: "coral", cells: shapeFromStrings(["#..#", "####", ".##."]) }, // col=2 竖切 → 双 4 格 Z！
+            { color: "sage", cells: rotateN(shapeFromStrings(["###", "#.."]), 1) }, // 4 格 L
+            { color: "sky", cells: shapeFromStrings(["####", "#..#"]) }, // 正中竖切 → 双 3 格小 L！
+            { color: "coral", cells: shapeFromStrings(["####", ".##."]) }, // 正中竖切 → 双 3 格小 L！
           ],
         },
-        // 4-8: 5x5 大窗框木盒（24 格，2 刀无余料：6 块零矩形异形围绕窗眼咬合，两块 8 格大异形各一刀拆开！）
+        // 4-8: 5x5 大窗框木盒（24 格，2 刀无余料：Z + S + 8 格对称 H 与 8 格对称厚 T 各切一刀 → 6 块经典四联骨牌绕窗眼咬合！）
         {
           id: "coral-8",
           mask: maskFromStrings(["#####", "#####", "##.##", "#####", "#####"]),
           minCuts: 2,
           maxCuts: 2,
           pieces: [
-            { color: "sage", cells: rotateN(shapeFromStrings(["##", "#.", "#."]), 2) }, // 4 格 L
-            { color: "honey", cells: rotateN(shapeFromStrings(["#.", "##", "#."]), 1) }, // 4 格 T
-            { color: "coral", cells: shapeFromStrings(["#.##", "###.", ".##."]) }, // col=2 竖切 → 4 格 Z + 4 格 L！
-            { color: "sky", cells: shapeFromStrings(["#..#.", "#####", "#...."]) }, // col=2 竖切 → 4 格 T + 4 格 T？需 1T+1L，下面精校！
+            { color: "sage", cells: rotateN(shapeFromStrings(["##.", ".##"]), 1) }, // 4 格 Z
+            { color: "honey", cells: rotateN(shapeFromStrings([".##", "##."]), 1) }, // 4 格 S
+            { color: "coral", cells: shapeFromStrings(["#..#", "####", "#..#"]) }, // 正中竖切 → 双 4 格 T！
+            { color: "sky", cells: shapeFromStrings(["####", ".##.", ".##."]) }, // 正中竖切 → 双 4 格 L/J！
           ],
         },
-        // 4-9: 5x5 双塔小城堡木盒（22 格，2 刀无余料：城垛双小 L + 城门双 L + 双塔双 L 完美收官！）
+        // 4-9: 5x5 双塔小城堡木盒（22 格，2 刀无余料：城垛宽 U + 城墙大门各切一刀 + 4 格 L/T 完美收官！）
         {
           id: "coral-9",
           mask: maskFromStrings(["#.#.#", "#####", "#####", "#####", "##.##"]),
           minCuts: 2,
           maxCuts: 2,
           pieces: [
-            { color: "coral", cells: rotateN(shapeFromStrings(["#.", "#.", "##"]), 1) }, // 4 格 L
-            { color: "sage", cells: rotateN(shapeFromStrings(["#.", "#.", "##"]), 2) }, // 4 格 L
-            { color: "honey", cells: shapeFromStrings(["#...", "####", "...#"]) }, // 1 刀拆双 3 格城垛小 L！
-            { color: "sky", cells: shapeFromStrings(["#..#", "#..#", "####"]) }, // 1 刀拆左右对称 4 格 L + J 城墙！
+            { color: "coral", cells: rotateN(shapeFromStrings(["###", "#.."]), 1) }, // 4 格 L
+            { color: "sage", cells: rotateN(shapeFromStrings(["###", ".#."]), 2) }, // 4 格 T
+            { color: "honey", cells: shapeFromStrings(["####", "#..#"]) }, // 正中竖切 → 双 3 格城垛小 L！
+            { color: "sky", cells: shapeFromStrings(["#..#", "#..#", "####"]) }, // 正中竖切 → 左右对称双 4 格 L/J 城墙！
           ],
         },
       ],
     },
-  ];
-
-  // ======================== 蓝区 / 橙区 2 刀组合精校（确保 100% 精准 2 刀且零矩形） ========================
-
-  // 精校 sky-7 (5x5, 2 刀, 2 格余料进小木屋):
-  // 目标 5x5 五联骨牌：U(5) + 大T(5) + 大Z(5) + 大L(5) + 左向P(5) = 25
-  // 将大 L 给成 6 格带凸角异形（1 刀修角余 1 格）、将左向 P 给成 6 格带凸角异形（1 刀修角余 1 格）
-  ZONES[2].levels[6].pieces = [
-    { color: "coral", cells: rotateN(shapeFromStrings(["##", "#.", "##"]), 1) }, // 5 格 U
-    { color: "sky", cells: rotateN(shapeFromStrings(["###", ".#.", ".#."]), 2) }, // 5 格大 T
-    { color: "honey", cells: rotateN(shapeFromStrings(["##.", ".#.", ".##"]), 1) }, // 5 格大 Z
-    { color: "sage", cells: shapeFromStrings(["##.", ".#.", ".#.", ".##"]) }, // 6 格异形，横切顶角 1 格 → 5 格大 L！
-    { color: "coral", cells: shapeFromStrings(["##.", "###", "..#"]) }, // 6 格异形，横切底角 1 格 → 5 格左向 P！
-  ];
-
-  // 精校 sky-8 (5x5, 2 刀, 无余料):
-  // 目标 6 块全异形：W(5) + 大L(5) + L(4) + T(4) + Z(4) + 小L(3) = 25
-  ZONES[2].levels[7].pieces = [
-    { color: "coral", cells: rotateN(shapeFromStrings(["##.", ".##", "..#"]), 1) }, // 5 格 W
-    { color: "honey", cells: rotateN(shapeFromStrings(["#.", "#.", "#.", "##"]), 1) }, // 5 格大 L
-    { color: "sky", cells: shapeFromStrings(["#...", "#.#.", "####", "..#."]) }, // col=2 竖切 → 左 4 格 L + 右 4 格 T！
-    { color: "sage", cells: shapeFromStrings(["#.##", "###.", ".#.."]) }, // col=2 竖切 → 左 4 格 Z + 右 3 格小 L！
-  ];
-
-  // 精校 sky-9 (5x5, 2 刀, 无余料 · 蓝区巅峰：3 块超大异形经 2 刀拆为 5 块全异形零矩形！)
-  // 目标 5x5：5 格大十字 + 4 块 5 格 P 形（把两块 5 格 P 粘成 10 格对称双凸？改为 6 格+6 格+5+4+4 或 9 格+8 格+8 格）：
-  // 极简高智感 3 块起始（均 <= 9 格）：5 格 U + 5 格 U + 两块 8 格/7 格（把 7 格换成横宽 6 格的 L+小L 防止 1 刀直接塞进 5x5！）
-  // 7 格横宽 6 格块：`###... / #..###` 不连；用 `####.. / ..###.` -> 宽 5，改为 `###... / ..####` (宽6高2，col=2 竖切 → 左 3 格小 L + 右 4 格 L？检查：左(0,0)(0,1)(0,2)? col=2左只有0,1；设 col=3 竖切：左(0,0)(0,1)(0,2)(1,2)=4格L，右(1,3)(1,4)(1,5)=3格条；改为 `####.. / #..###` -> 7格宽6? `#.... / ##### / ....#` 是7格宽5。
-  // 想要宽 6（绝对放不进 5x5！）且 col=3 竖切得 4 格 L + 3 格小 L：
-  // row 0: # # # # . .  (col 0..2: (0,0)(0,1)(0,2) + (1,0) = 4格L)
-  // row 1: # . . # # .  (col 3..5: (0,3)(1,3)(1,4) = 3格小L！) -> 总宽 5 格，把右半小 L 往右拉一格：
-  // row 0: # # # # # .  (左: (0,0)(0,1)(0,2)(1,0)=4格L; 右: (0,3)(0,4)(1,4)=3格小L → 宽5)
-  // 若把 L 放成横 3 格 + 小 L 横 3 格? 小 L 宽 2，最大横宽 5。
-  // 只需让 5x5 目标为 5 格大 T + 两块 8 格（宽 5~6）+ 4 格 Z = 25（或 3 块 8+8+9 = 25，全异形 2 刀拆成 5~6 块）！
-  // 看这个 5x5 绝对 1 刀无解组合：5 格大 T + 4 格 Z + 两块 8 格异形（总宽 5~6，必须各切一刀！）
-  // 用 sky-8 验证过的 6 块零矩形全异形（W+大L+L+T+Z+小L），换成另一种 5x5 6 块（F + U + T + T + L + 小L = 25），其中 7 格改为宽 4 高 4 的 L+小L 防止直接放进空洞：
-  // 检查：4x4 的 `...# / ..## / ###. / #...` (7 格，col=2 竖切 → 左 `(2,0)(2,1)(3,0)`=3格小L，右 `(0,3)(1,2)(1,3)(2,2)`=4格Z！)
-  // 而 `...# / ..## / ###. / #...` 外接 4×4 对角线极大，极难原样塞入！
-  ZONES[2].levels[8].pieces = [
-    { color: "coral", cells: rotateN(shapeFromStrings(["##", "#.", "##"]), 1) }, // 5 格 U
-    { color: "honey", cells: rotateN(shapeFromStrings(["##", ".#", "##"]), 2) }, // 5 格 U
-    { color: "sky", cells: shapeFromStrings(["#..#.", "#####", "#...."]) }, // col=2 竖切 → 双 4 格 T！
-    { color: "sage", cells: shapeFromStrings(["..##", "..#.", "###.", "#..."]) }, // 7 格 4x4 对角大异形：row=2 横切 → 上 3 格小 L + 下 4 格 L！
-  ];
-
-  // 精校 coral-8 (5x5 大窗框 24 格, 2 刀无余料):
-  // 目标 6 块全异形：L(4) + T(4) + L(4) + T(4) + L(4) + Z(4) = 24
-  // 保留 1 块 L + 1 块 T，另两块 8 格大异形：
-  // 块 3 (Z+L): `#.## / ###. / .##.` (col=2 竖切 -> 4 格 Z + 4 格 L)
-  // 块 4 (L+T): `#... / #.#. / #### / ..#.` (col=2 竖切 -> 4 格 L + 4 格 T)
-  ZONES[3].levels[7].pieces = [
-    { color: "sage", cells: rotateN(shapeFromStrings(["##", "#.", "#."]), 2) }, // 4 格 L
-    { color: "honey", cells: rotateN(shapeFromStrings(["#.", "##", "#."]), 1) }, // 4 格 T
-    { color: "coral", cells: shapeFromStrings(["#.##", "###.", ".##."]) }, // col=2 竖切 → 4 格 Z + 4 格 L！
-    { color: "sky", cells: shapeFromStrings(["#...", "#.#.", "####", "..#."]) }, // col=2 竖切 → 4 格 L + 4 格 T！
   ];
 
   // 归一化所有关卡的积木坐标并计算空槽面积与是否存在余料
