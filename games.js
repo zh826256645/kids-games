@@ -10,11 +10,11 @@
  * - path: 游戏入口路径（例如 "games/balloon-pop/index.html"）
  */
 window.GAMES = [
-  // {
-  //   id: "balloon-pop",
-  //   ariaLabel: "戳气球",
-  //   theme: "coral",
-  //   coverImage: "games/balloon-pop/cover.svg",
-  //   path: "games/balloon-pop/index.html"
-  // }
+  {
+    id: "car-escape",
+    ariaLabel: "移车出库",
+    theme: "sky",
+    coverImage: "games/car-escape/cover.svg",
+    path: "games/car-escape/index.html",
+  },
 ];

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#f6efe2" />
+    <title>🚓</title>
+    <link rel="stylesheet" href="../../shared/wooden-theme.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="game-shell" id="game-shell" data-zone="sage">
+      <!-- 顶部无文字木质控制栏（横屏单行三段，竖屏自动优雅两层） -->
+      <header class="hud-bar car-hud">
+        <div class="hud-group hud-left">
+          <a
+            id="home-btn"
+            href="../../index.html"
+            class="wood-icon-btn wood-grain"
+            aria-label="返回首页"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5" />
+              <path d="M5.5 9.5V20a1 1 0 0 0 1 1h4v-6h3v6h4a1 1 0 0 0 1-1V9.5" fill="currentColor" fill-opacity="0.16" />
+            </svg>
+          </a>
+        </div>
+
+        <!-- 中部互动栏：多主角切换木条 + 四色大木珠难度分区 -->
+        <div class="hud-center" id="hud-center">
+          <div class="hero-switcher wood-grain" id="hero-switcher" role="radiogroup" aria-label="选择主角车辆">
+            <button type="button" class="hero-chip" data-hero="police" role="radio" aria-checked="true" aria-label="警车"></button>
+            <button type="button" class="hero-chip" data-hero="fire" role="radio" aria-checked="false" aria-label="消防车"></button>
+            <button type="button" class="hero-chip" data-hero="ambulance" role="radio" aria-checked="false" aria-label="救护车"></button>
+          </div>
+
+          <div class="zone-beads" id="zone-beads" role="tablist" aria-label="难度分区">
+            <button type="button" class="zone-bead zone-bead--sage" data-zone="sage" role="tab" aria-selected="true" aria-label="启蒙分区"></button>
+            <button type="button" class="zone-bead zone-bead--honey" data-zone="honey" role="tab" aria-selected="false" aria-label="入门分区"></button>
+            <button type="button" class="zone-bead zone-bead--sky" data-zone="sky" role="tab" aria-selected="false" aria-label="进阶分区"></button>
+            <button type="button" class="zone-bead zone-bead--coral" data-zone="coral" role="tab" aria-selected="false" aria-label="挑战分区"></button>
+          </div>
+        </div>
+
+        <!-- 右侧无文字大图标功能键 -->
+        <div class="hud-group hud-right">
+          <button id="hint-btn" type="button" class="wood-icon-btn wood-grain" aria-label="提示下一步">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18h6" />
+              <path d="M10 21h4" />
+              <path d="M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.3 1.5 1.5 2.4h4.6c.2-.9.8-1.8 1.5-2.4A6 6 0 0 0 12 3z" fill="currentColor" fill-opacity="0.16" />
+            </svg>
+          </button>
+
+          <button id="undo-btn" type="button" class="wood-icon-btn wood-grain" aria-label="撤销一步">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 14L4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H12" />
+            </svg>
+          </button>
+
+          <button id="reset-btn" type="button" class="wood-icon-btn wood-grain" aria-label="重新开始本关">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+
+          <button id="fullscreen-toggle" type="button" class="wood-icon-btn wood-grain" aria-label="全屏开关" aria-pressed="false"></button>
+
+          <button id="sound-toggle" type="button" class="wood-icon-btn wood-grain" aria-label="声音开关" aria-pressed="false"></button>
+        </div>
+      </header>
+
+      <!-- 主游玩舞台：原木凹槽托盘 + 右侧短木轨出口 + 红绿灯 + 红白抬杆 -->
+      <main class="play-stage">
+        <div class="board-assembly" id="board-assembly">
+          <div class="board-tray wood-grain" id="board-tray">
+            <!-- 内部凹槽网格 -->
+            <div class="board-grid" id="board-grid" aria-hidden="true"></div>
+
+            <!-- 车辆互动层 -->
+            <div class="vehicles-layer" id="vehicles-layer" aria-label="移车棋盘"></div>
+
+            <!-- 零文字小手示范与虚线箭头层 -->
+            <div class="hint-overlay" id="hint-overlay" aria-hidden="true">
+              <svg class="hint-path-svg" id="hint-path-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <line class="hint-dash-line" id="hint-dash-line" x1="0" y1="0" x2="0" y2="0" />
+                <polygon class="hint-arrow-head" id="hint-arrow-head" points="0,0 0,0 0,0" />
+              </svg>
+              <div class="hint-hand" id="hint-hand">
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    d="M27 10C27 7.8 28.8 6 31 6C33.2 6 35 7.8 35 10V26.5C36.4 25.5 38.4 25.5 39.8 26.8C41.5 26 43.8 26.6 44.8 28.4C46.8 28.1 48.8 29.5 49 31.6L49.4 38.2C49.8 46.2 44.2 53.6 36.2 54.8L31.4 55.4C24.8 56.2 18.6 52.3 16.4 46L11.8 35.6C10.8 33.4 11.7 30.8 13.8 29.7C15.9 28.6 18.5 29.4 19.7 31.4L23.5 37.5L27 35.2V10Z"
+                    fill="#FFF8EC"
+                    fill-opacity="0.95"
+                    stroke="#6B5039"
+                    stroke-width="3"
+                    stroke-linejoin="round"
+                  />
+                  <circle cx="31" cy="12" r="5" fill="#E9C16D" fill-opacity="0.55" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- 出口处边框红绿灯 -->
+            <div class="traffic-light" id="traffic-light" aria-hidden="true">
+              <span class="tl-bulb tl-bulb--red"></span>
+              <span class="tl-bulb tl-bulb--green"></span>
+            </div>
+
+            <!-- 出口缺口处的木质红白栏杆 -->
+            <div class="exit-barrier" id="exit-barrier" aria-hidden="true">
+              <div class="barrier-arm"></div>
+              <div class="barrier-pivot"></div>
+            </div>
+
+            <!-- 右侧短原木出口滑道 -->
+            <div class="exit-ramp wood-grain" id="exit-ramp" aria-hidden="true">
+              <div class="exit-ramp-groove">
+                <svg class="exit-chevrons" viewBox="0 0 48 36" fill="none">
+                  <path class="chevron chevron-1" d="M12 8L22 18L12 28" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path class="chevron chevron-2" d="M26 8L36 18L26 28" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- 庆祝木星/圆片彩带层 -->
+          <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+        </div>
+      </main>
+
+      <!-- 底部无文字关卡木珠轨道（全开放可直点 + 左右大圆木箭头） -->
+      <footer class="level-dock">
+        <button id="prev-level-btn" type="button" class="wood-icon-btn wood-grain nav-arrow-btn" aria-label="上一关">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+
+        <div class="level-beads-track wood-grain" id="level-beads" role="tablist" aria-label="当前分区关卡"></div>
+
+        <button id="next-level-btn" type="button" class="wood-icon-btn wood-grain nav-arrow-btn" aria-label="下一关">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </footer>
+    </div>
+
+    <!-- 无文字通关庆祝浮层 -->
+    <div class="win-backdrop" id="win-modal" hidden>
+      <div class="win-card wood-grain" role="dialog" aria-modal="true" aria-label="过关庆祝">
+        <div class="win-stars" aria-hidden="true">
+          <svg class="win-star win-star--1" viewBox="0 0 48 48"><path d="M24 4l5.8 12.2L43 18l-9.7 9.2 2.4 13.3L24 34l-11.7 6.5 2.4-13.3L5 18l13.2-1.8L24 4z" fill="#E9C16D" stroke="#9C772D" stroke-width="2.6" stroke-linejoin="round"/></svg>
+          <svg class="win-star win-star--2" viewBox="0 0 48 48"><path d="M24 4l5.8 12.2L43 18l-9.7 9.2 2.4 13.3L24 34l-11.7 6.5 2.4-13.3L5 18l13.2-1.8L24 4z" fill="#E9C16D" stroke="#9C772D" stroke-width="2.6" stroke-linejoin="round"/></svg>
+          <svg class="win-star win-star--3" viewBox="0 0 48 48"><path d="M24 4l5.8 12.2L43 18l-9.7 9.2 2.4 13.3L24 34l-11.7 6.5 2.4-13.3L5 18l13.2-1.8L24 4z" fill="#E9C16D" stroke="#9C772D" stroke-width="2.6" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div class="win-hero-showcase" id="win-hero-showcase" aria-hidden="true"></div>
+
+        <div class="win-actions">
+          <button id="win-replay-btn" type="button" class="wood-icon-btn wood-grain win-btn-replay" aria-label="再玩一次">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+          <button id="win-next-btn" type="button" class="win-btn-next wood-grain" aria-label="下一关">
+            <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 18h19" />
+              <path d="M19 9l9 9-9 9" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="../../shared/wooden-audio.js"></script>
+    <script src="../../shared/wooden-fullscreen.js"></script>
+    <script src="vehicles.js"></script>
+    <script src="levels.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 156" fill="none">
+  <!-- 微缩原木凹槽棋盘 -->
+  <rect x="14" y="18" width="124" height="120" rx="20" fill="#EAD6B8" stroke="#6B5039" stroke-width="3.5"/>
+  <rect x="24" y="28" width="104" height="100" rx="12" fill="#D9BFA0"/>
+  <!-- 3x3 凹槽线暗示 -->
+  <rect x="29" y="33" width="28" height="28" rx="6" fill="#C9AD8B"/>
+  <rect x="62" y="33" width="28" height="28" rx="6" fill="#C9AD8B"/>
+  <rect x="95" y="33" width="28" height="28" rx="6" fill="#C9AD8B"/>
+  <rect x="29" y="65" width="28" height="28" rx="6" fill="#C9AD8B"/>
+  <rect x="62" y="65" width="28" height="28" rx="6" fill="#C9AD8B"/>
+  <rect x="95" y="65" width="28" height="28" rx="6" fill="#C9AD8B"/>
+  <rect x="29" y="97" width="28" height="26" rx="6" fill="#C9AD8B"/>
+  <rect x="62" y="97" width="28" height="26" rx="6" fill="#C9AD8B"/>
+  <rect x="95" y="97" width="28" height="26" rx="6" fill="#C9AD8B"/>
+
+  <!-- 右侧原木出口滑道 -->
+  <path d="M134 62H164C167 62 169 64 169 67V91C169 94 167 96 164 96H134V62Z" fill="#EAD6B8" stroke="#6B5039" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="130" y="66" width="35" height="26" fill="#D9BFA0"/>
+  <path d="M148 73L154 79L148 85" stroke="#9B7A5A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 出口绿灯 -->
+  <rect x="128" y="42" width="12" height="19" rx="6" fill="#6B5039"/>
+  <circle cx="134" cy="48" r="3" fill="#B57B6E" opacity="0.5"/>
+  <circle cx="134" cy="55" r="3.4" fill="#9FD38B"/>
+
+  <!-- 抬起的红白木质栏杆 -->
+  <g transform="translate(141 59) rotate(-52)">
+    <rect x="-3" y="-32" width="7" height="34" rx="3.5" fill="#F6EFE2" stroke="#6B5039" stroke-width="2"/>
+    <rect x="-2" y="-26" width="5" height="7" fill="#DC856B"/>
+    <rect x="-2" y="-12" width="5" height="7" fill="#DC856B"/>
+  </g>
+  <circle cx="141" cy="59" r="5" fill="#EAD6B8" stroke="#6B5039" stroke-width="2.4"/>
+
+  <!-- 上方松果黄挡路小车 -->
+  <rect x="31" y="34" width="58" height="24" rx="10" fill="#E9C16D" stroke="#6B5039" stroke-width="2.6"/>
+  <rect x="44" y="38" width="24" height="16" rx="5" fill="#F3D68F"/>
+  <rect x="70" y="38" width="11" height="16" rx="4" fill="#7D9BAE"/>
+
+  <!-- 底部竖向鼠尾草绿吉普 -->
+  <rect x="97" y="96" width="24" height="28" rx="8" fill="#91B088" stroke="#53704C" stroke-width="2.4"/>
+  <rect x="103" y="102" width="12" height="16" rx="3" fill="#EAD6B8"/>
+
+  <!-- 主角闪灯原木小警车（冲向右侧出口） -->
+  <g filter="drop-shadow(0 4px 4px rgba(80,52,28,0.22))">
+    <rect x="44" y="65" width="76" height="28" rx="12" fill="#59748D" stroke="#3F5569" stroke-width="2.8"/>
+    <rect x="65" y="67" width="32" height="24" rx="6" fill="#F6EFE2"/>
+    <rect x="97" y="70" width="12" height="18" rx="4" fill="#95B8CC"/>
+    <!-- 红蓝闪灯 -->
+    <rect x="77" y="72" width="8" height="14" rx="4" fill="#463526"/>
+    <rect x="78.5" y="73.5" width="5" height="5.5" rx="2.5" fill="#DE6B58"/>
+    <rect x="78.5" y="79" width="5" height="5.5" rx="2.5" fill="#5E95BD"/>
+  </g>
+</svg>
