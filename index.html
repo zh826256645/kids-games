@@ -12,56 +12,133 @@
     <title>🧸</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%23DC856B'/><circle cx='50' cy='50' r='26' fill='%23F6EFE2'/></svg>"
     />
+    <link rel="stylesheet" href="shared/wooden-theme.css" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="stage">
-      <div class="top-emblem" aria-hidden="true">🧸</div>
-      <section id="games-container" class="games-container" aria-label="游戏列表"></section>
-    </main>
+    <div class="home-shell">
+      <header class="hud-bar">
+        <div class="peg-dots" aria-hidden="true">
+          <span class="peg-dot peg-dot--coral"></span>
+          <span class="peg-dot peg-dot--honey"></span>
+          <span class="peg-dot peg-dot--sage"></span>
+          <span class="peg-dot peg-dot--sky"></span>
+        </div>
 
+        <button
+          id="sound-toggle"
+          type="button"
+          class="wood-icon-btn wood-grain"
+          aria-label="声音开关"
+          aria-pressed="false"
+        ></button>
+      </header>
+
+      <main class="stage">
+        <section id="games-container" class="blocks-grid" aria-label="游戏列表"></section>
+      </main>
+    </div>
+
+    <script src="shared/wooden-audio.js"></script>
     <script src="games.js"></script>
     <script>
-      (function renderGames() {
+      (function initWoodenToybox() {
+        const SOUND_ON_SVG =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.2 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M18.2 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>';
+        const SOUND_OFF_SVG =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M16 9l5 6"/><path d="M21 9l-5 6"/></svg>';
+
+        // 待机木块插画（尚未添加游戏时展示，轻敲可发声）
+        const IDLE_TOY_BLOCKS = [
+          {
+            theme: "coral",
+            note: 0,
+            svg: '<svg viewBox="0 0 120 100"><line x1="46" y1="62" x2="54" y2="90" stroke="#7A5B44" stroke-width="3" stroke-linecap="round"/><line x1="74" y1="56" x2="64" y2="90" stroke="#7A5B44" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="40" r="21" fill="#F5E6D3" stroke="#7A5B44" stroke-width="2.5"/><circle cx="44" cy="40" r="13.5" fill="#E8A287"/><circle cx="75" cy="34" r="19" fill="#F5E6D3" stroke="#7A5B44" stroke-width="2.5"/><circle cx="75" cy="34" r="12" fill="#F2CA6B"/><circle cx="38" cy="34" r="3.8" fill="#FFF8EE" opacity="0.8"/><circle cx="70" cy="28" r="3.2" fill="#FFF8EE" opacity="0.8"/></svg>',
+          },
+          {
+            theme: "sage",
+            note: 1,
+            svg: '<svg viewBox="0 0 120 100"><rect x="28" y="48" width="52" height="28" rx="14" fill="#F5E6D3" stroke="#536B54" stroke-width="2.5"/><path d="M68 54 L68 28 A14 14 0 0 1 94 28 L94 40 A8 8 0 0 1 86 48 Z" fill="#F5E6D3" stroke="#536B54" stroke-width="2.5"/><path d="M28 60 L14 70 L28 72 Z" fill="#E5B95C" stroke="#536B54" stroke-width="2.2" stroke-linejoin="round"/><circle cx="42" cy="46" r="5" fill="#E5B95C"/><circle cx="55" cy="46" r="5" fill="#E5B95C"/><rect x="36" y="74" width="12" height="14" rx="5" fill="#D98A6C" stroke="#536B54" stroke-width="2.2"/><rect x="62" y="74" width="12" height="14" rx="5" fill="#D98A6C" stroke="#536B54" stroke-width="2.2"/><circle cx="84" cy="32" r="3.2" fill="#415242"/></svg>',
+          },
+          {
+            theme: "honey",
+            note: 2,
+            svg: '<svg viewBox="0 0 120 100"><path d="M22 66 L22 54 Q22 46 32 46 L42 46 L50 30 Q54 24 62 24 L78 24 Q86 24 90 32 L96 46 L100 46 Q106 46 106 54 L106 66 Q106 72 98 72 L30 72 Q22 72 22 66 Z" fill="#F5E6D3" stroke="#7A5B44" stroke-width="2.5"/><rect x="53" y="31" width="26" height="15" rx="6" fill="#85ABC0"/><circle cx="40" cy="73" r="12" fill="#7A5B44"/><circle cx="40" cy="73" r="5" fill="#F5E6D3"/><circle cx="86" cy="73" r="12" fill="#7A5B44"/><circle cx="86" cy="73" r="5" fill="#F5E6D3"/></svg>',
+          },
+          {
+            theme: "sky",
+            note: 3,
+            svg: '<svg viewBox="0 0 120 100"><rect x="18" y="64" width="84" height="10" rx="5" fill="#8D6A4E"/><rect x="22" y="26" width="15" height="52" rx="7" fill="#DC856B" stroke="#7A5B44" stroke-width="2"/><rect x="41" y="32" width="15" height="46" rx="7" fill="#E9C16D" stroke="#7A5B44" stroke-width="2"/><rect x="60" y="38" width="15" height="40" rx="7" fill="#91B088" stroke="#7A5B44" stroke-width="2"/><rect x="79" y="44" width="15" height="34" rx="7" fill="#F5E6D3" stroke="#7A5B44" stroke-width="2"/><circle cx="29.5" cy="36" r="2.5" fill="#F5E6D3"/><circle cx="48.5" cy="42" r="2.5" fill="#F5E6D3"/><circle cx="67.5" cy="48" r="2.5" fill="#F5E6D3"/><circle cx="86.5" cy="54" r="2.5" fill="#7A5B44"/></svg>',
+          },
+        ];
+
+        const soundBtn = document.getElementById("sound-toggle");
+        function syncSoundButton() {
+          const muted = window.WoodenAudio.isMuted();
+          soundBtn.innerHTML = muted ? SOUND_OFF_SVG : SOUND_ON_SVG;
+          soundBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+        }
+        soundBtn.addEventListener("click", () => {
+          window.WoodenAudio.toggleMute();
+          syncSoundButton();
+        });
+        syncSoundButton();
+
         const container = document.getElementById("games-container");
         const games = Array.isArray(window.GAMES) ? window.GAMES : [];
 
         if (games.length === 0) {
-          const scene = document.createElement("div");
-          scene.className = "empty-scene";
-          scene.setAttribute("aria-hidden", "true");
+          for (const toy of IDLE_TOY_BLOCKS) {
+            const block = document.createElement("button");
+            block.type = "button";
+            block.className = "wood-block wood-block--toy wood-grain";
+            block.dataset.theme = toy.theme;
+            block.setAttribute("aria-hidden", "true");
 
-          for (const emoji of ["🎈", "🦕", "🚗"]) {
-            const toy = document.createElement("div");
-            toy.className = "float-toy";
-            toy.textContent = emoji;
-            scene.appendChild(toy);
+            const visual = document.createElement("div");
+            visual.className = "block-visual";
+            visual.innerHTML = toy.svg;
+
+            const dots = document.createElement("div");
+            dots.className = "carved-dots";
+            for (let i = 0; i < 3; i++) {
+              const d = document.createElement("span");
+              d.className = "carved-dot";
+              dots.appendChild(d);
+            }
+
+            block.append(visual, dots);
+            block.addEventListener("click", () => {
+              block.classList.add("is-pressed");
+              window.WoodenAudio.marimba(toy.note);
+              setTimeout(() => block.classList.remove("is-pressed"), 140);
+            });
+            container.appendChild(block);
           }
-
-          container.appendChild(scene);
           return;
         }
 
-        const grid = document.createElement("div");
-        grid.className = "games-grid";
+        if (games.length > 4) {
+          container.classList.add("has-many");
+        }
 
-        for (const game of games) {
-          const tile = document.createElement("a");
-          tile.className = "game-tile";
-          tile.href = game.path;
-          tile.setAttribute("aria-label", game.ariaLabel || game.id || "game");
+        const THEME_CYCLE = ["coral", "sage", "honey", "sky"];
 
-          if (game.color) {
-            tile.style.setProperty("--tile-color", game.color);
-          }
-          if (game.accent) {
-            tile.style.setProperty("--tile-accent", game.accent);
-          }
+        games.forEach((game, idx) => {
+          const card = document.createElement("a");
+          card.className = "wood-block wood-grain";
+          card.href = game.path;
+          card.dataset.theme = game.theme || THEME_CYCLE[idx % THEME_CYCLE.length];
+          card.setAttribute("aria-label", game.ariaLabel || game.id || "game");
+
+          if (game.color) card.style.setProperty("--block-bg", game.color);
+          if (game.lip) card.style.setProperty("--block-lip", game.lip);
+          if (game.carve) card.style.setProperty("--block-carve", game.carve);
 
           const visual = document.createElement("div");
-          visual.className = "tile-visual";
+          visual.className = "block-visual";
           visual.setAttribute("aria-hidden", "true");
 
           if (game.coverImage) {
@@ -71,22 +148,35 @@
             img.draggable = false;
             visual.appendChild(img);
           } else {
-            visual.textContent = game.icon || "🎲";
+            const span = document.createElement("span");
+            span.className = "fallback-icon";
+            span.textContent = game.icon || "🎲";
+            visual.appendChild(span);
           }
 
-          const playPill = document.createElement("div");
-          playPill.className = "play-pill";
-          playPill.setAttribute("aria-hidden", "true");
+          const play = document.createElement("div");
+          play.className = "carved-play";
+          play.setAttribute("aria-hidden", "true");
 
-          const playTriangle = document.createElement("div");
-          playTriangle.className = "play-triangle";
-          playPill.appendChild(playTriangle);
+          const tri = document.createElement("div");
+          tri.className = "carved-play-tri";
+          play.appendChild(tri);
 
-          tile.append(visual, playPill);
-          grid.appendChild(tile);
-        }
+          card.append(visual, play);
 
-        container.appendChild(grid);
+          // 轻叩木块音效 + 按下动画后再跳转
+          card.addEventListener("click", (e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            card.classList.add("is-pressed");
+            window.WoodenAudio.woodTap();
+            setTimeout(() => {
+              window.location.href = game.path;
+            }, 110);
+          });
+
+          container.appendChild(card);
+        });
       })();
     </script>
   </body>

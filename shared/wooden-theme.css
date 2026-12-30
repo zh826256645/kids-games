@@ -1,0 +1,152 @@
+/*
+ * 原木积木工坊（Montessori Wooden Toybox）共享设计系统
+ * 适用范围：首页与所有 games/<slug>/index.html
+ */
+
+:root {
+  /* 背景与中性原木 */
+  --bg-linen: #f6efe2;
+  --bg-linen-light: #fbf7ef;
+  --bg-linen-deep: #ece1ce;
+  --wood-maple: #ead9c0;
+  --wood-maple-lip: #c5ae8d;
+  --wood-ink: #6b5039;
+  --wood-ink-soft: rgba(107, 80, 57, 0.55);
+
+  /* 四组经典低饱和实木漆色 */
+  --wood-coral: #dc856b;
+  --wood-coral-lip: #b5624a;
+  --wood-coral-carve: #994d38;
+
+  --wood-sage: #91b088;
+  --wood-sage-lip: #6d8c65;
+  --wood-sage-carve: #53704c;
+
+  --wood-honey: #e9c16d;
+  --wood-honey-lip: #c29a47;
+  --wood-honey-carve: #9c772d;
+
+  --wood-sky: #85abc0;
+  --wood-sky-lip: #61879c;
+  --wood-sky-carve: #486b7f;
+
+  /* 触控与圆角规格（iPad 幼龄友好） */
+  --touch-min: 68px;
+  --radius-block: 34px;
+  --radius-pill: 999px;
+  --shadow-ambient: rgba(92, 66, 44, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  color: var(--wood-ink);
+  background-color: var(--bg-linen);
+  background-image:
+    radial-gradient(circle at 22% 16%, var(--bg-linen-light) 0%, transparent 55%),
+    radial-gradient(circle at 80% 88%, var(--bg-linen-deep) 0%, transparent 58%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(122, 91, 68, 0.015) 0px,
+      rgba(122, 91, 68, 0.015) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+}
+
+/* 实木漆面细纹叠加层 */
+.wood-grain {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 38%, rgba(80, 52, 28, 0.06) 100%),
+    repeating-linear-gradient(
+      -1.5deg,
+      rgba(255, 255, 255, 0.032) 0px,
+      rgba(255, 255, 255, 0.032) 4px,
+      rgba(92, 66, 44, 0.018) 4px,
+      rgba(92, 66, 44, 0.018) 10px
+    );
+}
+
+/* 通用圆木图标按钮（声音开关、返回首页、重来） */
+.wood-icon-btn {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background-color: var(--wood-maple);
+  color: var(--wood-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 6px 0 var(--wood-maple-lip),
+    0 12px 20px var(--shadow-ambient);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  touch-action: manipulation;
+}
+
+.wood-icon-btn:active,
+.wood-icon-btn.is-pressed {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 2px 4px rgba(92, 66, 44, 0.16),
+    0 2px 0 var(--wood-maple-lip),
+    0 4px 10px var(--shadow-ambient);
+}
+
+.wood-icon-btn svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+  pointer-events: none;
+}
+
+/* 通用游戏内无文字顶栏 */
+.hud-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding:
+    max(18px, env(safe-area-inset-top))
+    max(22px, env(safe-area-inset-right))
+    12px
+    max(22px, env(safe-area-inset-left));
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --touch-min: 56px;
+    --radius-block: 26px;
+  }
+
+  .wood-icon-btn svg {
+    width: 26px;
+    height: 26px;
+  }
+}

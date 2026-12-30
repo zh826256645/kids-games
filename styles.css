@@ -1,194 +1,214 @@
-:root {
-  --bg-top: #fff6dc;
-  --bg-bottom: #dff3ff;
-  --card-bg: #ff9f68;
-  --card-shadow: #d96b38;
-  --radius-card: 36px;
-}
-
-* {
-  box-sizing: border-box;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html,
-body {
-  margin: 0;
-  width: 100%;
-  min-height: 100%;
+.home-shell {
   min-height: 100dvh;
-  overflow-x: hidden;
-  overscroll-behavior: none;
-  touch-action: manipulation;
-  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
-}
-
-.stage {
-  min-height: 100dvh;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding:
-    max(28px, env(safe-area-inset-top))
-    max(28px, env(safe-area-inset-right))
-    max(36px, env(safe-area-inset-bottom))
-    max(28px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 32px;
 }
 
-.top-emblem {
-  width: 88px;
-  height: 88px;
+.peg-dots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 6px;
+}
+
+.peg-dot {
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 5px solid #ffd580;
-  box-shadow: 0 8px 0 rgba(255, 183, 77, 0.35);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.45),
+    0 2px 0 rgba(92, 66, 44, 0.22);
+}
+
+.peg-dot--coral { background: var(--wood-coral); }
+.peg-dot--honey { background: var(--wood-honey); }
+.peg-dot--sage  { background: var(--wood-sage); }
+.peg-dot--sky   { background: var(--wood-sky); }
+
+.stage {
+  flex: 1;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding:
+    4px
+    max(28px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom))
+    max(28px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 48px;
-  line-height: 1;
 }
 
-.games-container {
+.blocks-grid {
+  --block-size: clamp(148px, min(40vw, calc((100dvh - 172px) / 2)), 276px);
   width: 100%;
-}
-
-.games-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 280px));
+  grid-template-columns: repeat(2, var(--block-size));
   justify-content: center;
-  gap: 28px;
+  gap: clamp(18px, 3vmin, 30px);
 }
 
-.game-tile {
+.wood-block {
+  --block-bg: var(--wood-coral);
+  --block-lip: var(--wood-coral-lip);
+  --block-carve: var(--wood-coral-carve);
+
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  aspect-ratio: 1 / 1.05;
-  padding: 24px 20px 22px;
-  border-radius: var(--radius-card);
+  aspect-ratio: 1 / 1;
+  padding: 26px 24px 22px;
+  border-radius: var(--radius-block);
+  border: 2px solid rgba(255, 255, 255, 0.26);
+  background-color: var(--block-bg);
   text-decoration: none;
-  background: var(--tile-color, var(--card-bg));
-  border: 6px solid #ffffff;
+  cursor: pointer;
   box-shadow:
-    0 12px 0 var(--tile-accent, var(--card-shadow)),
-    0 18px 28px rgba(43, 45, 66, 0.14);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+    inset 0 3px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -3px 6px rgba(80, 52, 28, 0.14),
+    0 10px 0 var(--block-lip),
+    0 20px 34px var(--shadow-ambient);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
   touch-action: manipulation;
 }
 
-.game-tile:active {
-  transform: translateY(8px) scale(0.96);
-  box-shadow:
-    0 4px 0 var(--tile-accent, var(--card-shadow)),
-    0 8px 14px rgba(43, 45, 66, 0.12);
+.wood-block[data-theme="coral"] {
+  --block-bg: var(--wood-coral);
+  --block-lip: var(--wood-coral-lip);
+  --block-carve: var(--wood-coral-carve);
 }
 
-.tile-visual {
+.wood-block[data-theme="sage"] {
+  --block-bg: var(--wood-sage);
+  --block-lip: var(--wood-sage-lip);
+  --block-carve: var(--wood-sage-carve);
+}
+
+.wood-block[data-theme="honey"] {
+  --block-bg: var(--wood-honey);
+  --block-lip: var(--wood-honey-lip);
+  --block-carve: var(--wood-honey-carve);
+}
+
+.wood-block[data-theme="sky"] {
+  --block-bg: var(--wood-sky);
+  --block-lip: var(--wood-sky-lip);
+  --block-carve: var(--wood-sky-carve);
+}
+
+.wood-block:active,
+.wood-block.is-pressed {
+  transform: translateY(6px);
+  box-shadow:
+    inset 0 2px 5px rgba(80, 52, 28, 0.18),
+    0 4px 0 var(--block-lip),
+    0 8px 16px var(--shadow-ambient);
+}
+
+.block-visual {
   flex: 1;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(82px, 12vw, 118px);
-  line-height: 1;
-  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.12));
+  filter: drop-shadow(0 6px 8px rgba(80, 52, 28, 0.18));
 }
 
-.tile-visual img {
-  max-width: 78%;
-  max-height: 78%;
+.block-visual svg,
+.block-visual img {
+  width: 78%;
+  height: 78%;
+  max-width: 196px;
+  max-height: 168px;
   object-fit: contain;
   pointer-events: none;
 }
 
-.play-pill {
-  width: 76px;
-  height: 52px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
+.block-visual .fallback-icon {
+  font-size: clamp(78px, 11vw, 112px);
+  line-height: 1;
+}
+
+/* 木块底部阴刻播放圆徽 */
+.carved-play {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2.5px solid var(--block-carve);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  box-shadow:
+    inset 0 2px 3px rgba(60, 38, 20, 0.22),
+    0 1.5px 0 rgba(255, 255, 255, 0.26);
 }
 
-.play-triangle {
+.carved-play-tri {
   width: 0;
   height: 0;
-  margin-left: 5px;
-  border-top: 12px solid transparent;
-  border-bottom: 12px solid transparent;
-  border-left: 20px solid var(--tile-accent, var(--card-shadow));
+  margin-left: 4px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 16px solid var(--block-carve);
 }
 
-.empty-scene {
-  display: flex;
-  align-items: center;
+/* 待机积木块（尚无游戏时可轻敲发出木琴音） */
+.wood-block--toy {
+  border-style: solid;
   justify-content: center;
-  gap: 28px;
-  padding: 40px 20px;
 }
 
-.float-toy {
-  width: 112px;
-  height: 112px;
-  border-radius: 32px;
-  background: #ffffff;
-  border: 5px solid #ffe082;
-  box-shadow: 0 10px 0 rgba(255, 193, 7, 0.25);
+.wood-block--toy .carved-dots {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 62px;
-  animation: bob 2.8s ease-in-out infinite;
+  gap: 8px;
+  margin-top: 8px;
 }
 
-.float-toy:nth-child(2) {
-  border-color: #ffab91;
-  box-shadow: 0 10px 0 rgba(255, 138, 101, 0.25);
-  animation-delay: 0.45s;
+.wood-block--toy .carved-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--block-carve);
+  opacity: 0.42;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
-.float-toy:nth-child(3) {
-  border-color: #90caf9;
-  box-shadow: 0 10px 0 rgba(100, 181, 246, 0.25);
-  animation-delay: 0.9s;
-}
-
-@keyframes bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
+@media (min-width: 960px) and (orientation: landscape) {
+  .blocks-grid.has-many {
+    grid-template-columns: repeat(3, minmax(220px, 280px));
+    max-width: 920px;
   }
 }
 
 @media (max-width: 600px) {
-  .games-grid {
+  .stage {
+    padding: 12px 18px 28px;
+  }
+
+  .blocks-grid {
     grid-template-columns: repeat(2, minmax(140px, 1fr));
     gap: 18px;
   }
 
-  .game-tile {
-    border-radius: 28px;
-    padding: 16px 14px 16px;
+  .wood-block {
+    padding: 16px 14px 14px;
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.32),
+      0 7px 0 var(--block-lip),
+      0 12px 20px var(--shadow-ambient);
   }
 
-  .float-toy {
-    width: 84px;
-    height: 84px;
-    font-size: 46px;
+  .carved-play {
+    width: 40px;
+    height: 40px;
+  }
+
+  .carved-play-tri {
+    border-top-width: 7px;
+    border-bottom-width: 7px;
+    border-left-width: 12px;
   }
 }
