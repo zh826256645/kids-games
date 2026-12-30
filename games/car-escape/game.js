@@ -999,11 +999,46 @@
       }
     });
 
-    // 视口横竖屏/尺寸变更响应
+    // iPadOS / 触屏防误滑与防捏合加固：
+    // 1. 全局拦截非被动 touchmove，防止空白格/边框/竖车下滑冒泡触发页面回弹或 Safari 下滑退全屏；
+    //    绝不对单指 touchstart 做全局 preventDefault，确保原生 <a href> 跳转与全部按钮点击零阻断。
+    document.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.cancelable) e.preventDefault();
+      },
+      { passive: false }
+    );
+    // 2. 拦截多指触摸与 Safari 专有捏合手势，防止幼龄手掌/双指误触缩放或捏合退全屏
+    document.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches && e.touches.length > 1 && e.cancelable) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+    const preventSafariGesture = (e) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    document.addEventListener("gesturestart", preventSafariGesture, { passive: false });
+    document.addEventListener("gesturechange", preventSafariGesture, { passive: false });
+
+    // 视口横竖屏/尺寸/全屏切换变更响应
+    const scheduleLayoutMetrics = () => {
+      computeLayoutMetrics();
+      window.setTimeout(computeLayoutMetrics, 80);
+    };
     window.addEventListener("resize", computeLayoutMetrics);
     window.addEventListener("orientationchange", () => {
       window.setTimeout(computeLayoutMetrics, 80);
     });
+    document.addEventListener("fullscreenchange", scheduleLayoutMetrics);
+    document.addEventListener("webkitfullscreenchange", scheduleLayoutMetrics);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", computeLayoutMetrics);
+    }
     // 防止浏览器往返缓存（bfcache）恢复时残留按下态或活跃拖拽
     window.addEventListener("pageshow", () => {
       homeBtn.classList.remove("is-pressed");

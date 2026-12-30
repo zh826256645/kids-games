@@ -3,7 +3,7 @@
   "short_name": "小游乐场",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#f6efe2",
   "theme_color": "#f6efe2",
   "icons": [

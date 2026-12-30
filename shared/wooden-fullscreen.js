@@ -16,7 +16,10 @@
   function isStandalone() {
     if (global.navigator && global.navigator.standalone === true) return true;
     if (global.matchMedia) {
-      return global.matchMedia("(display-mode: standalone)").matches;
+      return (
+        global.matchMedia("(display-mode: standalone)").matches ||
+        global.matchMedia("(display-mode: fullscreen)").matches
+      );
     }
     return false;
   }
