@@ -2,27 +2,24 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>小游戏游乐场</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>🧸</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧸</text></svg>"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="page">
-      <header class="hero">
-        <div class="hero-badge">🎮 爸爸做的专属游乐场</div>
-        <h1>今天玩什么呢？</h1>
-        <p>点一下卡片就能直接开始玩，手机、iPad 和电脑都可以打开。</p>
-      </header>
-
-      <section id="games-container" aria-label="游戏列表"></section>
-
-      <footer class="footer">
-        Made with ❤️ for my son
-      </footer>
+    <main class="stage">
+      <div class="top-emblem" aria-hidden="true">🧸</div>
+      <section id="games-container" class="games-container" aria-label="游戏列表"></section>
     </main>
 
     <script src="games.js"></script>
@@ -32,22 +29,18 @@
         const games = Array.isArray(window.GAMES) ? window.GAMES : [];
 
         if (games.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "empty-state";
+          const scene = document.createElement("div");
+          scene.className = "empty-scene";
+          scene.setAttribute("aria-hidden", "true");
 
-          const icon = document.createElement("div");
-          icon.className = "empty-icon";
-          icon.textContent = "🚀";
+          for (const emoji of ["🎈", "🦕", "🚗"]) {
+            const toy = document.createElement("div");
+            toy.className = "float-toy";
+            toy.textContent = emoji;
+            scene.appendChild(toy);
+          }
 
-          const title = document.createElement("h2");
-          title.textContent = "游乐场建好啦！";
-
-          const desc = document.createElement("p");
-          desc.textContent =
-            "第一个小游戏正在准备中。把游戏放到 games/<名称>/index.html 并在 games.js 登记后，这里就会出现大大的游戏卡片。";
-
-          empty.append(icon, title, desc);
-          container.appendChild(empty);
+          container.appendChild(scene);
           return;
         }
 
@@ -55,49 +48,42 @@
         grid.className = "games-grid";
 
         for (const game of games) {
-          const card = document.createElement("a");
-          card.className = "game-card";
-          card.href = game.path;
+          const tile = document.createElement("a");
+          tile.className = "game-tile";
+          tile.href = game.path;
+          tile.setAttribute("aria-label", game.ariaLabel || game.id || "game");
+
           if (game.color) {
-            card.style.setProperty("--card-accent", game.color);
+            tile.style.setProperty("--tile-color", game.color);
+          }
+          if (game.accent) {
+            tile.style.setProperty("--tile-accent", game.accent);
           }
 
-          const cover = document.createElement("div");
-          cover.className = "game-cover";
-          cover.textContent = game.icon || "🎲";
+          const visual = document.createElement("div");
+          visual.className = "tile-visual";
+          visual.setAttribute("aria-hidden", "true");
 
-          const body = document.createElement("div");
-          body.className = "game-body";
-
-          const title = document.createElement("h2");
-          title.className = "game-title";
-          title.textContent = game.title;
-
-          const desc = document.createElement("p");
-          desc.className = "game-desc";
-          desc.textContent = game.description || "";
-
-          body.append(title, desc);
-
-          if (Array.isArray(game.tags) && game.tags.length > 0) {
-            const tags = document.createElement("div");
-            tags.className = "game-tags";
-            for (const label of game.tags) {
-              const pill = document.createElement("span");
-              pill.className = "tag";
-              pill.textContent = label;
-              tags.appendChild(pill);
-            }
-            body.appendChild(tags);
+          if (game.coverImage) {
+            const img = document.createElement("img");
+            img.src = game.coverImage;
+            img.alt = "";
+            img.draggable = false;
+            visual.appendChild(img);
+          } else {
+            visual.textContent = game.icon || "🎲";
           }
 
-          const cta = document.createElement("div");
-          cta.className = "play-cta";
-          cta.textContent = "开始玩 →";
-          body.appendChild(cta);
+          const playPill = document.createElement("div");
+          playPill.className = "play-pill";
+          playPill.setAttribute("aria-hidden", "true");
 
-          card.append(cover, body);
-          grid.appendChild(card);
+          const playTriangle = document.createElement("div");
+          playTriangle.className = "play-triangle";
+          playPill.appendChild(playTriangle);
+
+          tile.append(visual, playPill);
+          grid.appendChild(tile);
         }
 
         container.appendChild(grid);

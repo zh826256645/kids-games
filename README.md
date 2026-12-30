@@ -1,15 +1,24 @@
 # kids-games
 
-专门给儿子做的小游戏合集，纯静态网页架构，可直接通过 GitHub Pages 在手机、iPad 或电脑浏览器中打开游玩。
+给 3 岁半儿子做的小游戏合集，面向 iPad 触屏游玩，通过 GitHub Pages 直接打开（推荐在 Safari 中“添加到主屏幕”全屏玩）。
 
 - 在线地址：`https://zh826256645.github.io/kids-games/`
+
+## 设计规矩
+
+完整约束见 [AGENTS.md](AGENTS.md)，核心三条：
+
+1. **无文字指引**：不用文字教玩法，改用图标、动效、示范和声音引导。
+2. **界面无多余文字**：不放说明段落、标签或页脚文案，保留干净的大图形界面。
+3. **iPad 触摸友好**：超大触控按钮、防误触（禁选中、禁长按菜单、禁双击缩放与滚动回弹）、横竖屏自适应。
 
 ## 目录结构
 
 ```text
 kids-games/
-├── index.html      # 游乐场首页（游戏卡片入口）
-├── styles.css      # 首页样式
+├── AGENTS.md       # 幼龄儿童与 iPad 设计规矩
+├── index.html      # 游乐场首页（纯图形大卡片入口）
+├── styles.css      # 首页触屏样式
 ├── games.js        # 游戏注册表
 └── games/          # 各个独立小游戏目录
     └── <slug>/
@@ -18,26 +27,23 @@ kids-games/
 
 ## 添加一款新游戏
 
-1. 在 `games/` 下新建目录，例如 `games/balloon-pop/`，放好入口文件 `index.html` 与所需资源。
-2. 在 [games.js](games.js) 的 `window.GAMES` 中添加一条记录：
+1. 在 `games/` 下新建目录，例如 `games/balloon-pop/index.html`（内置返回首页图标按钮，指向 `../../index.html`）。
+2. 在 [games.js](games.js) 的 `window.GAMES` 中追加一项：
 
 ```js
 {
   id: "balloon-pop",
-  title: "戳气球",
-  description: "点破飘起来的小气球！",
+  ariaLabel: "戳气球",
   icon: "🎈",
-  color: "#FF7B54",
-  path: "games/balloon-pop/index.html",
-  tags: ["点击", "反应"]
+  color: "#FF8A65",
+  accent: "#FFE0B2",
+  path: "games/balloon-pop/index.html"
 }
 ```
 
-3. 推送到 `main` 分支后，GitHub Pages 会自动更新。
+3. 推送到 `main` 分支后，GitHub Pages 自动更新。
 
 ## 本地预览
-
-可以直接在浏览器打开 `index.html`，或在项目根目录启动本地静态服务：
 
 ```bash
 python3 -m http.server 8000
