@@ -200,10 +200,11 @@
       autoCastTimer: 0,
       carriedFishId: null,
       liftAnimTimer: 0,
-      liftOriginX: 0,
-      liftOriginY: 0,
       grabWindowActive: false,
       grabWindowRemaining: 0,
+      hasMovedSinceTakeover: true,
+      takeoverOriginX: 0,
+      takeoverOriginY: 0,
       carryElapsed: 0,
       fishSwingAngle: 0,
       fishSwingVel: 0,
@@ -571,19 +572,32 @@
     };
   }
 
-  // 检测指针是否落在任一可见鱼桶区域内（用于禁用“点桶快捷放篮”，落实 DEC-014:A）
+  // 判断点是否落在某个鱼桶的落篮椭圆区域内（padScale > 1 时用于外扩屏蔽区）
+  function getBasketDropZoneNormDist(x, y, box, padScale) {
+    const pad = padScale || 1;
+    const rimX = box.centerX;
+    const rimY = box.top + box.size * 0.36;
+    const rx = box.size * 0.6 * pad;
+    const ryUp = box.size * 0.66 * pad;
+    const ryDown = box.size * 0.56 * pad;
+    const dx = (x - rimX) / rx;
+    const dy = y < rimY ? (y - rimY) / ryUp : (y - rimY) / ryDown;
+    return Math.hypot(dx, dy);
+  }
+
+  // 检测指针是否落在任一可见鱼桶及其落篮光环/提手外扩区域内（彻底禁止 3 秒接手窗点桶隔空放篮，落实 DEC-014:A）
   function findBasketAtPointer(x, y) {
     const L = state.layout;
     if (!L) return -1;
     const basketCount = state.mode === "2p" ? 2 : 1;
     for (let i = 0; i < basketCount; i++) {
       const box = L.basketBoxes[i];
-      if (
-        x >= box.left - 10 &&
-        x <= box.left + box.size + 10 &&
-        y >= box.top - 10 &&
-        y <= box.top + box.size * 0.98 + 10
-      ) {
+      const inRect =
+        x >= box.left - 18 &&
+        x <= box.left + box.size + 18 &&
+        y >= box.top - 18 &&
+        y <= box.top + box.size * 0.98 + 18;
+      if (inRect || getBasketDropZoneNormDist(x, y, box, 1.18) <= 1.0) {
         return i;
       }
     }
@@ -597,11 +611,12 @@
     const basketCount = state.mode === "2p" ? 2 : 1;
     const fishPos = getHangingFishWorldPos(rod);
     const probes = [
-      fishPos,
-      { x: rod.hookX, y: rod.hookY + 12 },
+      { x: fishPos.x, y: fishPos.y, isPointer: false },
+      { x: rod.hookX, y: rod.hookY + 12, isPointer: false },
     ];
-    if (rod.activePointerId !== null) {
-      probes.push({ x: rod.pointerX, y: rod.pointerY });
+    // 仅在主动拖动且非接手窗未移动原位点击时，允许将手指探针纳入辅助判定（同时校验鱼钩已跟随到位，防隔空瞬移落篮）
+    if (rod.activePointerId !== null && rod.hasMovedSinceTakeover) {
+      probes.push({ x: rod.pointerX, y: rod.pointerY, isPointer: true });
     }
 
     let bestIdx = -1;
@@ -609,17 +624,13 @@
 
     for (let i = 0; i < basketCount; i++) {
       const box = L.basketBoxes[i];
-      const rimX = box.centerX;
-      const rimY = box.top + box.size * 0.36;
-      const rx = box.size * 0.6;
-      const ryUp = box.size * 0.66;
-      const ryDown = box.size * 0.56;
+      const hookNearPointer =
+        Math.hypot(rod.hookX - rod.pointerX, rod.hookY - rod.pointerY) < Math.max(190, box.size * 1.55);
 
       for (let p = 0; p < probes.length; p++) {
         const pt = probes[p];
-        const dx = (pt.x - rimX) / rx;
-        const dy = pt.y < rimY ? (pt.y - rimY) / ryUp : (pt.y - rimY) / ryDown;
-        const normD = Math.hypot(dx, dy);
+        if (pt.isPointer && !hookNearPointer) continue;
+        const normD = getBasketDropZoneNormDist(pt.x, pt.y, box, 1.0);
         if (normD <= 1.0 && normD < bestNormDist) {
           bestNormDist = normD;
           bestIdx = i;
@@ -854,7 +865,7 @@
             <g class="carried-fish-entity" data-fish-id="${carriedFish.id}" data-rod-index="${rod.index}"
                transform="translate(${rod.hookX.toFixed(1)} ${(rod.hookY + 10).toFixed(1)}) rotate(${rod.fishSwingAngle.toFixed(1)})">
               ${urgencyRingMarkup}
-              <g transform="scale(${fishScale.toFixed(3)})" filter="drop-shadow(0 6px 8px rgba(80,52,24,0.24))">
+              <g transform="scale(${fishScale.toFixed(3)})" style="filter: drop-shadow(0 6px 8px rgba(80,52,24,0.24))">
                 ${Assets.getHangingFishInnerSvg(carriedFish.color, carriedFish.eye, tailAngle)}
               </g>
             </g>
@@ -949,6 +960,7 @@
     rod.liftAnimTimer = 0;
     rod.grabWindowActive = false;
     rod.grabWindowRemaining = 0;
+    rod.hasMovedSinceTakeover = true;
     rod.carryElapsed = 0;
     rod.fishSwingAngle = 0;
     rod.fishSwingVel = 0;
@@ -981,8 +993,7 @@
     rod.autoCastTimer = 0;
     rod.carriedFishId = fish.id;
     rod.liftAnimTimer = 0;
-    rod.liftOriginX = startPos.x;
-    rod.liftOriginY = startPos.y;
+    rod.hasMovedSinceTakeover = true;
     rod.carryElapsed = 0;
     rod.fishSwingAngle = 0;
     rod.fishSwingVel = 0;
@@ -1617,41 +1628,21 @@
       return r0;
     }
 
-    // 2P 模式优先就近接管正处于 3 秒接手窗的本方悬垂小鱼（同样禁止点击鱼桶快捷放篮）
+    // 2P 模式严格先按半场归属定位本方鱼竿，绝不跨半场抢占对方鱼竿（含对方 3 秒接手窗悬垂鱼）
     const L = state.layout;
     const tappedBasket = findBasketAtPointer(pt.x, pt.y) !== -1;
-
-    let closestWaiting = null;
-    let closestWaitingDist = 118;
-    for (let i = 0; i < 2; i++) {
-      const r = state.rods[i];
-      if (r.state === "carrying" && r.grabWindowActive && r.activePointerId === null) {
-        const fp = getHangingFishWorldPos(r);
-        const d = Math.min(Math.hypot(pt.x - fp.x, pt.y - fp.y), Math.hypot(pt.x - r.hookX, pt.y - r.hookY));
-        if (d < closestWaitingDist) {
-          closestWaitingDist = d;
-          closestWaiting = r;
-        }
-      }
-    }
-    if (closestWaiting) {
-      return tappedBasket ? null : closestWaiting;
-    }
-
-    // 常规 2P 严格按钩柄归属或半场归属定位本方鱼竿；本方忙碌时直接忽略，绝不跨半场抢占对方鱼竿
-    let preferredRod = null;
-    const dHook0 = Math.hypot(pt.x - state.rods[0].hookX, pt.y - state.rods[0].hookY);
-    const dHook1 = Math.hypot(pt.x - state.rods[1].hookX, pt.y - state.rods[1].hookY);
-    if (Math.min(dHook0, dHook1) < 88) {
-      preferredRod = dHook0 <= dHook1 ? state.rods[0] : state.rods[1];
-    } else if (state.orientation === "landscape") {
-      preferredRod = pt.x <= L.pondCenterX ? state.rods[0] : state.rods[1];
-    } else {
-      preferredRod = pt.y <= L.pondCenterY ? state.rods[0] : state.rods[1];
-    }
+    const preferredRod =
+      state.orientation === "landscape"
+        ? pt.x <= L.pondCenterX
+          ? state.rods[0]
+          : state.rods[1]
+        : pt.y <= L.pondCenterY
+          ? state.rods[0]
+          : state.rods[1];
 
     if (!preferredRod || preferredRod.activePointerId !== null) return null;
     if (preferredRod.state === "carrying") {
+      // 本方鱼竿正处于 3 秒接手窗时才允许接管，且严禁点鱼桶/光环外缘隔空放篮（DEC-014:A）
       if (preferredRod.grabWindowActive && !tappedBasket) {
         return preferredRod;
       }
@@ -1755,6 +1746,9 @@
         rod.pointerType = e.pointerType || "touch";
         rod.grabWindowActive = false;
         rod.grabWindowRemaining = 0;
+        rod.hasMovedSinceTakeover = false;
+        rod.takeoverOriginX = pt.x;
+        rod.takeoverOriginY = pt.y;
         updateRodTargetFromPointer(rod, pt, rod.pointerType);
         syncDraggingBodyClass();
         return;
@@ -1817,6 +1811,13 @@
       }
 
       if (rod.state === "dragging" || rod.state === "carrying") {
+        if (
+          rod.state === "carrying" &&
+          !rod.hasMovedSinceTakeover &&
+          Math.hypot(pt.x - rod.takeoverOriginX, pt.y - rod.takeoverOriginY) >= 14
+        ) {
+          rod.hasMovedSinceTakeover = true;
+        }
         updateRodTargetFromPointer(rod, pt, e.pointerType || "touch");
       }
     });
@@ -2373,6 +2374,45 @@
 
     window.addEventListener("pagehide", () => {
       releaseAllRodDrags(true);
+      // 收口在途落桶与回槽鱼体，防止 bfcache 暂停定时器造成状态悬挂
+      for (let i = state.flyingFishes.length - 1; i >= 0; i--) {
+        const ff = state.flyingFishes[i];
+        ff.el.remove();
+        const fish = state.fishes[ff.fishId];
+        if (fish) {
+          fish.status = "inBasket";
+          fish.caught = true;
+        }
+        const caughtList = state.basketsCaught[ff.basketIdx];
+        const slotIdx = caughtList.length;
+        caughtList.push({ color: ff.fishColor, eye: ff.fishEye });
+        const slot = BASKET_PILE_SLOTS[slotIdx % BASKET_PILE_SLOTS.length];
+        const miniEl = document.createElement("div");
+        miniEl.className = "basket-mini-fish";
+        miniEl.style.left = `${slot.left}%`;
+        miniEl.style.top = `${slot.top}%`;
+        miniEl.style.zIndex = String(slotIdx + 1);
+        miniEl.style.transform = `rotate(${slot.rot}deg)`;
+        miniEl.innerHTML = Assets.getMiniFishSvg(ff.fishColor, ff.fishEye);
+        basketsDom[ff.basketIdx].pile.appendChild(miniEl);
+      }
+      state.flyingFishes = [];
+      for (let i = state.returningFishes.length - 1; i >= 0; i--) {
+        const rf = state.returningFishes[i];
+        rf.el.remove();
+        const fish = state.fishes[rf.fishId];
+        if (fish) {
+          fish.status = "pond";
+          fish.caught = false;
+          fish.isOpen = false;
+          fish.slotEl.classList.remove("is-empty", "is-open", "is-locking", "is-splashing-back");
+        }
+      }
+      state.returningFishes = [];
+      particlesLayerEl.innerHTML = "";
+      confettiLayerEl.innerHTML = "";
+      basketsDom[0].body.classList.remove("is-bouncing");
+      basketsDom[1].body.classList.remove("is-bouncing");
       syncBasketVisualStates();
       clearAllTimers();
       stopLoop();
@@ -2401,6 +2441,19 @@
         }
       }
       computeLayout();
+      // 核对满盘与庆祝弹窗收口：防止 pagehide 清除 220ms/640ms 延迟定时器后恢复卡死
+      const totalCaught = state.basketsCaught[0].length + state.basketsCaught[1].length;
+      if (state.isCelebrating && winModalEl.hidden) {
+        if (!winShowcaseEl.innerHTML) {
+          winShowcaseEl.innerHTML =
+            state.mode === "2p"
+              ? `${Assets.getFullBasketSvg("sage")}${Assets.getFullBasketSvg("coral")}`
+              : `${Assets.getMiniFishSvg("sage", "swirl")}${Assets.getMiniFishSvg("caramel", "wide")}${Assets.getMiniFishSvg("cream", "sleepy")}`;
+        }
+        winModalEl.hidden = false;
+      } else if (!state.isCelebrating && state.fishes.length > 0 && totalCaught >= state.fishes.length) {
+        triggerPondClearCelebration();
+      }
       startLoop();
     });
   }
