@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 156" fill="none">
+  <!-- 柔和奶咖原木桌底框 -->
+  <rect x="20" y="28" width="140" height="110" rx="28" fill="#E6D2B5" stroke="#6B5039" stroke-width="3.4"/>
+  <rect x="27" y="34" width="126" height="96" rx="22" fill="#EFE0C9"/>
+
+  <!-- 桌边微缩风车与彩虹太阳点缀 -->
+  <g transform="translate(30 22)">
+    <path d="M8 22 L12 8 H18 L22 22 Z" fill="#DC856B" stroke="#6B5039" stroke-width="2.2" stroke-linejoin="round"/>
+    <g transform="translate(15 9) rotate(22)">
+      <rect x="-2.2" y="-12" width="4.4" height="24" rx="2" fill="#F2D489" stroke="#6B5039" stroke-width="1.8"/>
+      <rect x="-12" y="-2.2" width="24" height="4.4" rx="2" fill="#F2D489" stroke="#6B5039" stroke-width="1.8"/>
+      <circle cx="0" cy="0" r="2.6" fill="#6B5039"/>
+    </g>
+  </g>
+
+  <g transform="translate(128 24)">
+    <path d="M4 18 A12 12 0 0 1 28 18" stroke="#DC856B" stroke-width="4" stroke-linecap="round"/>
+    <path d="M8 18 A8 8 0 0 1 24 18" stroke="#E9C16D" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M12 18 A4 4 0 0 1 20 18" stroke="#91B088" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- 中央旋转圆盘（松果奶油黄） -->
+  <circle cx="90" cy="84" r="46" fill="#C79F4B"/>
+  <circle cx="90" cy="81" r="46" fill="#F2D180" stroke="#6B5039" stroke-width="3.2"/>
+  <circle cx="90" cy="81" r="38" fill="none" stroke="#D5AE56" stroke-width="1.6" stroke-dasharray="6 6" opacity="0.7"/>
+
+  <!-- 5 个凹槽鱼孔与三色小鱼 -->
+  <!-- 左上：奶油白闭嘴小鱼 -->
+  <circle cx="66" cy="67" r="13.5" fill="#B58E3F"/>
+  <g transform="translate(66 67)">
+    <circle cx="0" cy="0" r="10.5" fill="#F4EDE2" stroke="#6B5039" stroke-width="2.2"/>
+    <circle cx="-3.6" cy="-2" r="2" fill="#6B5039"/>
+    <circle cx="3.6" cy="-2" r="2" fill="#6B5039"/>
+    <path d="M-4 3.5 Q0 6.2 4 3.5" stroke="#6B5039" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- 右上：焦糖橙张嘴小鱼 -->
+  <circle cx="114" cy="67" r="13.5" fill="#B58E3F"/>
+  <g transform="translate(114 67)">
+    <circle cx="0" cy="0" r="10.8" fill="#DC856B" stroke="#6B5039" stroke-width="2.2"/>
+    <ellipse cx="0" cy="2.2" rx="7.2" ry="5.8" fill="#8C3E2B" stroke="#6B5039" stroke-width="1.8"/>
+    <circle cx="0" cy="2.5" r="2.6" fill="#D9E1E5" stroke="#6B5039" stroke-width="1.3"/>
+    <circle cx="-4.2" cy="-5.2" r="1.8" fill="#6B5039"/>
+    <circle cx="4.2" cy="-5.2" r="1.8" fill="#6B5039"/>
+  </g>
+
+  <!-- 左下：焦糖橙闭嘴小鱼 -->
+  <circle cx="68" cy="100" r="13.5" fill="#B58E3F"/>
+  <g transform="translate(68 100)">
+    <circle cx="0" cy="0" r="10.5" fill="#DC856B" stroke="#6B5039" stroke-width="2.2"/>
+    <path d="M-5 -2.5 Q-3 -4.5 -1 -2.5" stroke="#6B5039" stroke-width="2" stroke-linecap="round"/>
+    <path d="M1 -2.5 Q3 -4.5 5 -2.5" stroke="#6B5039" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-3.5 3.5 Q0 6 3.5 3.5" stroke="#6B5039" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- 右下：奶油白闭嘴小鱼 -->
+  <circle cx="112" cy="100" r="13.5" fill="#B58E3F"/>
+  <g transform="translate(112 100)">
+    <circle cx="0" cy="0" r="10.5" fill="#F4EDE2" stroke="#6B5039" stroke-width="2.2"/>
+    <circle cx="-3.5" cy="-2" r="2" fill="#6B5039"/>
+    <circle cx="3.5" cy="-2" r="2" fill="#6B5039"/>
+    <path d="M-3.5 3.5 Q0 6 3.5 3.5" stroke="#6B5039" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- 正中空槽 + 被磁力钓起的鼠尾草绿大嘴小鱼 -->
+  <circle cx="90" cy="83" r="14" fill="#9E7932"/>
+
+  <!-- 磁力波纹 -->
+  <path d="M82 54 Q90 59 98 54" stroke="#FFF9EC" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M85 48 Q90 52 95 48" stroke="#FFF9EC" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- 被吸起的鼠尾草绿小鱼 -->
+  <g transform="translate(90 74) rotate(-8)" filter="drop-shadow(0 5px 5px rgba(80,52,28,0.24))">
+    <path d="M-12 6 L-19 14 L-11 13 Z" fill="#6D8C65" stroke="#4D6846" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="0" rx="15" ry="13.5" fill="#91B088" stroke="#4D6846" stroke-width="2.6"/>
+    <!-- 张开大嘴与银磁点 -->
+    <ellipse cx="2" cy="-3.5" rx="9" ry="6.2" fill="#6C3B31" stroke="#4D6846" stroke-width="2"/>
+    <path d="M-4 -7.2 L-1.5 -4.2 L1 -7.2 L3.5 -4.2 L6 -7.2" fill="#FFF9EC"/>
+    <circle cx="2" cy="-2.2" r="3" fill="#DDE4E8" stroke="#6B5039" stroke-width="1.3"/>
+    <!-- 搞怪螺旋眼 -->
+    <circle cx="-7.5" cy="-1.5" r="3.4" fill="#FFF8EC" stroke="#4D6846" stroke-width="1.6"/>
+    <circle cx="-7.5" cy="-1.5" r="1.4" fill="#4D6846"/>
+    <circle cx="11" cy="-2" r="2.6" fill="#FFF8EC" stroke="#4D6846" stroke-width="1.5"/>
+    <circle cx="11" cy="-2" r="1.1" fill="#4D6846"/>
+  </g>
+
+  <!-- 原木钓鱼竿 + 细线 + 磁铁钩 -->
+  <g filter="drop-shadow(0 3px 3px rgba(80,52,28,0.2))">
+    <!-- 鱼竿木杆 -->
+    <line x1="166" y1="36" x2="104" y2="16" stroke="#C5A37D" stroke-width="7.5" stroke-linecap="round"/>
+    <line x1="166" y1="36" x2="104" y2="16" stroke="#6B5039" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+    <line x1="168" y1="37" x2="146" y2="30" stroke="#DC856B" stroke-width="10.5" stroke-linecap="round"/>
+    <!-- 垂线 -->
+    <path d="M104 16 Q95 28 91 39" stroke="#7D6249" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- 木质磁钩 -->
+    <rect x="84.5" y="37" width="13" height="11" rx="4" fill="#DFC39D" stroke="#6B5039" stroke-width="2.2"/>
+    <rect x="87" y="45" width="8" height="3.2" rx="1.6" fill="#CED8DE"/>
+  </g>
+</svg>

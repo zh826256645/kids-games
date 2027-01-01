@@ -1,0 +1,953 @@
+/*
+ * 原木积木工坊 · 旋转磁性钓鱼盘（奶咖暖木沙滩桌 × 原木工坊融合风格）
+ * 严格落实零文字、低饱和暖木色板、≥68px 按钮 / ≥72px 小鱼热区、iPad 横竖屏单屏无滚动与防误触。
+ */
+
+:root {
+  --table-top: #eedec6;
+  --table-mid: #e3cda9;
+  --table-lip: #bfa079;
+  --table-groove: #cfb38c;
+  --disc-hi: #f5d88d;
+  --disc-mid: #ecc56e;
+  --disc-lip: #c59b44;
+  --hole-deep: #9c7938;
+  --hole-rim: #b89147;
+}
+
+html,
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background-color: var(--bg-linen);
+  background-image:
+    radial-gradient(circle at 22% 18%, #fcf7ee 0%, transparent 55%),
+    radial-gradient(circle at 80% 84%, #eadec9 0%, transparent 58%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(122, 91, 68, 0.018) 0px,
+      rgba(122, 91, 68, 0.018) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(122, 91, 68, 0.014) 0px,
+      rgba(122, 91, 68, 0.014) 2px,
+      transparent 2px,
+      transparent 7px
+    );
+}
+
+body.is-dragging-rod,
+body.is-dragging-rod * {
+  cursor: grabbing !important;
+}
+
+.game-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+/* ======================== 顶部无文字 HUD ======================== */
+
+.fishing-hud {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    6px
+    max(20px, env(safe-area-inset-left));
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.mode-switch {
+  justify-self: center;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 5px;
+  height: var(--touch-min);
+  width: 184px;
+  border-radius: 999px;
+  background-color: #e5d1b4;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 3px 6px rgba(98, 69, 40, 0.16),
+    0 5px 0 var(--wood-maple-lip),
+    0 10px 18px var(--shadow-ambient);
+}
+
+.mode-thumb {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  height: calc(100% - 10px);
+  border-radius: 999px;
+  background-color: var(--wood-honey);
+  border: 2px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 3px 0 var(--wood-honey-lip),
+    0 5px 10px rgba(92, 66, 44, 0.16);
+  transition: transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1);
+  pointer-events: none;
+}
+
+.game-shell[data-mode="2p"] .mode-thumb {
+  transform: translateX(100%);
+}
+
+.mode-btn {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--wood-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 999px;
+  touch-action: manipulation;
+  opacity: 0.66;
+  transition: opacity 0.18s ease, transform 0.12s ease;
+}
+
+.mode-btn.is-active {
+  opacity: 1;
+}
+
+.mode-btn:active {
+  transform: scale(0.94);
+}
+
+.mode-btn svg {
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+}
+
+/* ======================== 主舞台与奶咖钓鱼桌 ======================== */
+
+.play-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    4px
+    max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  touch-action: none;
+}
+
+.arena {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.toy-table {
+  position: absolute;
+  border-radius: 46px;
+  background-color: var(--table-top);
+  background-image:
+    linear-gradient(170deg, rgba(255, 250, 241, 0.62) 0%, rgba(235, 213, 182, 0.35) 55%, rgba(195, 162, 121, 0.25) 100%),
+    repeating-linear-gradient(
+      -2deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 5px,
+      rgba(122, 88, 52, 0.024) 5px,
+      rgba(122, 88, 52, 0.024) 12px
+    );
+  border: 3px solid rgba(255, 250, 240, 0.72);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 252, 246, 0.75),
+    inset 0 -8px 16px rgba(130, 96, 58, 0.14),
+    0 14px 0 var(--table-lip),
+    0 24px 36px rgba(88, 62, 36, 0.2);
+  touch-action: none;
+}
+
+.table-inset-groove {
+  position: absolute;
+  inset: 14px;
+  border-radius: 36px;
+  border: 2.5px solid rgba(154, 118, 78, 0.24);
+  box-shadow: inset 0 2px 6px rgba(130, 96, 58, 0.12);
+  pointer-events: none;
+}
+
+/* ======================== 中央 360° 旋转鱼盘 ======================== */
+
+.pond-well {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 48% 46%, #b28a41 0%, #8e6c2f 100%);
+  padding: 6px;
+  box-shadow:
+    inset 0 7px 14px rgba(72, 48, 22, 0.34),
+    0 3px 0 rgba(255, 250, 240, 0.62);
+  touch-action: none;
+}
+
+.pond-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #faE4a2 0%, var(--disc-hi) 38%, var(--disc-mid) 82%, #dcaE54 100%);
+  box-shadow:
+    inset 0 3px 8px rgba(255, 252, 236, 0.65),
+    inset 0 -5px 10px rgba(136, 98, 32, 0.24),
+    0 2px 6px rgba(80, 52, 22, 0.25);
+  will-change: transform;
+  touch-action: none;
+}
+
+.pond-disc-ring {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  border: 2px dashed rgba(154, 112, 38, 0.22);
+  pointer-events: none;
+}
+
+.pond-center-pivot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8%;
+  height: 8%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #cda250 0%, #99732e 100%);
+  box-shadow: inset 0 2px 4px rgba(68, 46, 18, 0.4), 0 1.5px 0 rgba(255, 248, 225, 0.55);
+  pointer-events: none;
+}
+
+.pond-slots-layer {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+/* 单个鱼洞与小鱼实体（最小触控热区由 JS 保证 ≥ 72px） */
+.fish-slot {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.fish-hole {
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 46% 42%, #8d6b30 0%, #6d501f 88%);
+  box-shadow:
+    inset 0 5px 10px rgba(48, 32, 10, 0.55),
+    0 2px 0 rgba(255, 247, 222, 0.58);
+  pointer-events: none;
+}
+
+.fish-body-wrap {
+  position: relative;
+  width: 96%;
+  height: 96%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease;
+  touch-action: none;
+}
+
+.fish-slot.is-empty .fish-body-wrap {
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+}
+
+.fish-slot.is-popping-in .fish-body-wrap {
+  animation: fishPopIn 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.fish-slot.is-wiggling .fish-body-wrap {
+  animation: closedFishWiggle 0.38s ease;
+}
+
+.fish-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 张嘴/闭嘴柔滑切换：由 JS 设置 --open (0..1) 与 is-open 类 */
+.fish-open-mouth {
+  transform-box: fill-box;
+  transform-origin: center 62%;
+  opacity: 0;
+  transform: scaleY(0.18) scaleX(0.72);
+  transition: transform 0.28s cubic-bezier(0.28, 1.32, 0.56, 1), opacity 0.18s ease;
+}
+
+.fish-closed-mouth {
+  opacity: 1;
+  transition: opacity 0.16s ease;
+}
+
+.fish-eyes {
+  transition: transform 0.26s cubic-bezier(0.28, 1.32, 0.56, 1);
+}
+
+.fish-slot.is-open .fish-open-mouth {
+  opacity: 1;
+  transform: scaleY(1) scaleX(1);
+}
+
+.fish-slot.is-open .fish-closed-mouth {
+  opacity: 0;
+}
+
+.fish-slot.is-open .fish-eyes {
+  transform: translateY(5px);
+}
+
+.fish-slot.is-open .fish-magnet-glow {
+  animation: magnetPulse 1.25s ease-in-out infinite;
+}
+
+.fish-slot.is-locking .fish-body-wrap {
+  transform: scale(1.1);
+}
+
+/* ======================== 桌边 6 个可点击沙滩配件 ======================== */
+
+.table-prop {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 68px;
+  z-index: 10;
+  touch-action: manipulation;
+  transition: transform 0.14s cubic-bezier(0.34, 1.5, 0.64, 1);
+  filter: drop-shadow(0 5px 6px rgba(92, 66, 44, 0.18));
+}
+
+.table-prop:active {
+  transform: scale(0.92);
+}
+
+.prop-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 风车扇叶旋转中心 */
+.windmill-blades {
+  transform-box: view-box;
+  transform-origin: 50px 42px;
+  will-change: transform;
+}
+
+/* 路标左右翻转 */
+.sign-arrow-board {
+  transform-box: view-box;
+  transform-origin: 44px 33px;
+  transition: transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.prop-sign.is-cw .sign-arrow-board {
+  transform: scaleX(-1);
+}
+
+/* 配件彩蛋动画 */
+.prop-palm.is-bouncing .palm-crown {
+  transform-box: view-box;
+  transform-origin: 51px 44px;
+  animation: palmShakeAnim 0.56s ease;
+}
+
+.prop-rainbow.is-bouncing .sun-group {
+  transform-box: view-box;
+  transform-origin: 74px 34px;
+  animation: sunCheerAnim 0.62s ease;
+}
+
+.prop-rainbow.is-bouncing .sun-eye-r {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.2);
+}
+
+.prop-lifebuoy.is-bouncing,
+.prop-starfish.is-bouncing {
+  animation: beachSquish 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.speed-breeze {
+  position: absolute;
+  width: 44px;
+  height: 28px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 11;
+  transition: opacity 0.25s ease;
+}
+
+.game-shell[data-speed="fast"] .speed-breeze {
+  opacity: 0.92;
+  animation: breezeFloat 1.3s ease-in-out infinite;
+}
+
+/* ======================== 前缘无文字三档物理滑块开关 ======================== */
+
+.slider-switch {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 68px 1fr 68px;
+  align-items: center;
+  gap: 4px;
+  z-index: 14;
+  touch-action: none;
+}
+
+.slider-stop {
+  width: 68px;
+  height: 68px;
+  border: none;
+  background: transparent;
+  color: rgba(107, 80, 57, 0.52);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 999px;
+  touch-action: manipulation;
+  transition: color 0.18s ease, transform 0.14s ease;
+}
+
+.slider-stop svg {
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+}
+
+.slider-stop.is-active {
+  color: var(--wood-ink);
+  transform: scale(1.1);
+}
+
+.slider-track-wrap {
+  position: relative;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.slider-track {
+  position: relative;
+  width: 100%;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #987852 0%, #b5936a 100%);
+  box-shadow:
+    inset 0 3px 5px rgba(64, 42, 20, 0.42),
+    0 2px 0 rgba(255, 249, 236, 0.65);
+  pointer-events: none;
+}
+
+.slider-stop--mid {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68px;
+  height: 68px;
+  align-items: flex-start;
+  padding-top: 0;
+}
+
+.slider-stop--mid svg {
+  width: 21px;
+  height: 21px;
+}
+
+.slider-stop--mid.is-active {
+  transform: translateX(-50%) scale(1.08);
+}
+
+.slider-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #e6cfa9;
+  border: 2.5px solid rgba(255, 250, 240, 0.72);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 245, 0.65),
+    0 5px 0 #b49269,
+    0 8px 14px rgba(80, 54, 28, 0.25);
+  transform: translate(-50%, -50%);
+  transition: left 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.2s ease;
+  pointer-events: none;
+}
+
+.slider-switch[data-pos="0"] .slider-knob {
+  left: 14%;
+  background-color: #dfc9a7;
+}
+.slider-switch[data-pos="1"] .slider-knob {
+  left: 50%;
+  background-color: #ebd3a6;
+}
+.slider-switch[data-pos="2"] .slider-knob {
+  left: 86%;
+  background-color: var(--wood-honey);
+}
+
+/* ======================== 编织木篮鱼桶 ======================== */
+
+.basket-wrap {
+  position: absolute;
+  z-index: 16;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 12px rgba(80, 54, 28, 0.2));
+}
+
+.basket-wrap[hidden] {
+  display: none;
+}
+
+.basket-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: center bottom;
+}
+
+.basket-body.is-bouncing {
+  animation: basketBounce 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.basket-svg-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.basket-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.basket-fish-pile {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 24%;
+  height: 40%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.basket-mini-fish {
+  position: absolute;
+  width: 44%;
+  aspect-ratio: 88 / 62;
+  transform-origin: center center;
+  animation: miniFishLand 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.basket-mini-fish svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 2px rgba(72, 48, 22, 0.22));
+}
+
+/* ======================== 鱼竿、飞鱼与粒子层 ======================== */
+
+.rods-svg-layer,
+.flying-fish-layer,
+.fx-particles-layer,
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.fx-particles-layer {
+  z-index: 18;
+}
+
+.flying-fish-layer {
+  z-index: 22;
+}
+
+.rods-svg-layer {
+  z-index: 24;
+}
+
+.confetti-layer {
+  z-index: 28;
+}
+
+.flying-fish {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+  filter: drop-shadow(0 8px 10px rgba(80, 52, 24, 0.26));
+}
+
+.flying-fish svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 彩蛋气泡/音符/星花粒子 */
+.fx-particle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: fxRiseFade 0.95s ease-out forwards;
+}
+
+.fx-bubble {
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.92), rgba(133, 171, 192, 0.55));
+  border: 2px solid rgba(133, 171, 192, 0.72);
+}
+
+.fx-coconut {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #b9794c;
+  border: 2.2px solid #6b4429;
+  animation: coconutDrop 0.65s cubic-bezier(0.32, 0.04, 0.52, 1) forwards;
+}
+
+/* 首次闲置零文字小手引导 */
+.intro-hint {
+  position: absolute;
+  z-index: 26;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.intro-hint[hidden] {
+  display: none;
+}
+
+.intro-hint-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 4px solid rgba(233, 193, 109, 0.92);
+  transform: translate(-50%, -50%);
+  animation: hintRingPulse 1.4s ease-out infinite;
+}
+
+.intro-hint-hand {
+  width: 58px;
+  height: 58px;
+  transform: translate(12px, 14px);
+  filter: drop-shadow(0 6px 8px rgba(80, 52, 24, 0.22));
+  animation: hintHandTap 1.4s ease-in-out infinite;
+}
+
+/* 庆祝彩纸木片 */
+.confetti-piece {
+  position: absolute;
+  border-radius: 6px;
+  opacity: 0;
+  animation: confettiBurst 1.35s cubic-bezier(0.18, 0.72, 0.32, 1) forwards;
+}
+
+/* ======================== 零文字满盘庆祝浮层 ======================== */
+
+.win-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(92, 66, 44, 0.24);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: fadeIn 0.22s ease;
+}
+
+.win-backdrop[hidden] {
+  display: none;
+}
+
+.win-card {
+  width: min(360px, 86vw);
+  padding: 28px 26px 26px;
+  border-radius: 38px;
+  background-color: #f3e5ce;
+  border: 3px solid rgba(255, 250, 240, 0.8);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.7),
+    0 10px 0 #c5ab87,
+    0 24px 44px rgba(80, 54, 28, 0.26);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  animation: winPop 0.38s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.win-stars {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.win-star {
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 4px 5px rgba(156, 119, 45, 0.28));
+}
+
+.win-star--2 {
+  width: 64px;
+  height: 64px;
+  transform: translateY(-6px);
+}
+
+.win-showcase {
+  width: 220px;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.win-showcase svg {
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 6px 8px rgba(92, 66, 44, 0.18));
+}
+
+.win-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.win-btn-replay {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 250, 240, 0.72);
+  background-color: var(--wood-honey);
+  color: var(--wood-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.55),
+    0 8px 0 var(--wood-honey-lip),
+    0 16px 26px rgba(92, 66, 44, 0.22);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  touch-action: manipulation;
+}
+
+.win-btn-replay:active {
+  transform: translateY(5px);
+  box-shadow:
+    inset 0 2px 4px rgba(92, 66, 44, 0.16),
+    0 3px 0 var(--wood-honey-lip),
+    0 6px 12px rgba(92, 66, 44, 0.2);
+}
+
+.win-btn-replay svg {
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+}
+
+/* ======================== 关键帧动画 ======================== */
+
+@keyframes magnetPulse {
+  0%, 100% { opacity: 0.22; transform: scale(0.95); }
+  50% { opacity: 0.52; transform: scale(1.12); }
+}
+
+@keyframes fishPopIn {
+  0% { opacity: 0; transform: scale(0.25) translateY(14px); }
+  70% { opacity: 1; transform: scale(1.12) translateY(-3px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes closedFishWiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-11deg) scale(0.94); }
+  55% { transform: rotate(10deg) scale(0.95); }
+  80% { transform: rotate(-6deg) scale(0.98); }
+}
+
+@keyframes palmShakeAnim {
+  0%, 100% { transform: rotate(0deg); }
+  22% { transform: rotate(-12deg); }
+  50% { transform: rotate(10deg); }
+  76% { transform: rotate(-6deg); }
+}
+
+@keyframes sunCheerAnim {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.14) rotate(12deg); }
+  70% { transform: scale(1.06) rotate(-8deg); }
+}
+
+@keyframes beachSquish {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(1.18, 0.84); }
+  62% { transform: scale(0.92, 1.12); }
+}
+
+@keyframes breezeFloat {
+  0%, 100% { transform: translateX(0) translateY(0); opacity: 0.65; }
+  50% { transform: translateX(6px) translateY(-3px); opacity: 1; }
+}
+
+@keyframes basketBounce {
+  0%, 100% { transform: scale(1, 1); }
+  35% { transform: scale(1.12, 0.88); }
+  68% { transform: scale(0.95, 1.06); }
+}
+
+@keyframes miniFishLand {
+  0% { opacity: 0; transform: scale(0.4) translateY(-16px); }
+  75% { opacity: 1; transform: scale(1.1) translateY(2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes fxRiseFade {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.7); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% - 52px)) scale(1.12); }
+}
+
+@keyframes coconutDrop {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
+  55% { opacity: 1; transform: translate(calc(-50% + var(--dx, 8px)), calc(-50% + 42px)) scale(1.04); }
+  75% { opacity: 0.95; transform: translate(calc(-50% + var(--dx, 14px)), calc(-50% + 26px)) scale(0.95); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 20px)), calc(-50% + 46px)) scale(0.8); }
+}
+
+@keyframes hintRingPulse {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.68); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.38); }
+}
+
+@keyframes hintHandTap {
+  0%, 100% { transform: translate(12px, 14px) scale(1); }
+  50% { transform: translate(5px, 6px) scale(0.92); }
+}
+
+@keyframes confettiBurst {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.7) rotate(0deg); }
+  75% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, -120px))) scale(1.05) rotate(var(--rot, 180deg));
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes winPop {
+  0% { opacity: 0; transform: scale(0.82) translateY(16px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .mode-switch {
+    width: 152px;
+  }
+
+  .mode-btn svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .toy-table {
+    border-radius: 34px;
+  }
+
+  .table-inset-groove {
+    inset: 10px;
+    border-radius: 26px;
+  }
+}

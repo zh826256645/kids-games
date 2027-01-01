@@ -24,4 +24,11 @@ window.GAMES = [
     coverImage: "games/block-puzzle/cover.svg",
     path: "games/block-puzzle/index.html",
   },
+  {
+    id: "magnetic-fishing",
+    ariaLabel: "旋转磁性钓鱼盘",
+    theme: "honey",
+    coverImage: "games/magnetic-fishing/cover.svg",
+    path: "games/magnetic-fishing/index.html",
+  },
 ];
