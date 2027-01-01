@@ -1,14 +1,14 @@
 /**
  * 原木积木工坊 · 旋转磁性钓鱼盘主控引擎
  *
- * 完整落实 DEC-001 ~ DEC-007 与仓库历史护栏：
+ * 完整落实 DEC-001 ~ DEC-014 与仓库历史护栏：
  * - DEC-001: 自由玩具桌 + 亲子双人同屏双模式（顶栏无文字 1P/2P 切换）
- * - DEC-002: 拖动磁钩吸附为主 + 直接轻点张嘴小鱼自动甩竿（双轨兼容）
- * - DEC-003: 吸住后自动抛物线落入编织鱼桶，钓满 15 条全盘庆祝并冒出新一盘
+ * - DEC-002 / DEC-010 / DEC-013: 拖动磁钩吸附为主 + 直接轻点张嘴小鱼自动甩竿吸住微提悬钩（直点给 3 秒扭动接手窗，超时未接手扑通滑回原空槽）
+ * - DEC-008 / DEC-009 / DEC-011 / DEC-014: 吸住后自动“啵咻”微提悬吊晃动 → 手动拖至鱼桶口（暖金目标光环 + 桶微抬迎合）松手落桶（悬停 0.8s 兜底自动落，移除点桶快捷放篮）；半路桶外松手温和“扑通”滑回旋转中的原空槽；钓满 15 条全盘庆祝并冒出新一盘
  * - DEC-004: 双环 15 条大鱼（触控热区 ≥ 72px）+ 暂停 / 慢速 / 欢快切换（默认慢速、张嘴 2.5–3.5s）
  * - DEC-005: 原木工坊 × 奶咖沙滩桌高还原（鼠尾草绿 / 焦糖橙 / 奶油白三色搞怪鱼 + 沙滩配件）
  * - DEC-006: 6 个沙滩配件全可点彩蛋（风车切快慢、路标切正反转、椰树晃叶、彩虹太阳奏音、泳圈海星冒泡）+ 桌前无文字三档滑块（停转 / 静转拟声 / 转动+八音盒童谣）
- * - DEC-007: 双人横屏左右各一竿一桶、竖屏上下对坐各一竿一桶，合作钓空双桶齐庆祝（无胜负）
+ * - DEC-007 / DEC-012: 双人横屏左右各一竿一桶、竖屏上下对坐各一竿一桶，默认呼唤本方同色桶且支持拖入对方桶口“亲子互赠”，合作钓空双桶齐庆祝（无胜负）
  * - 护栏：原生链接返首页、全局 window 防拖拽粘连、独立 pointerId 多点触控 + iPad 防下滑/防捏合、Web Audio 异常隔离、定时器/RAF 统一清理
  */
 (function initMagneticFishingGame() {
@@ -66,6 +66,12 @@
   // 旋转速度配置（弧度/秒）
   const DISC_SPEED_SLOW = (Math.PI * 2) / 26; // ~26 秒一圈（默认温和慢速）
   const DISC_SPEED_FAST = (Math.PI * 2) / 15; // ~15 秒一圈（欢快模式）
+
+  // 提鱼与放篮交互节奏配置（落实 DEC-008 ~ DEC-014）
+  const LIFT_ANIM_DURATION = 0.24; // 吸住后自动“啵咻”微提动画时长
+  const GRAB_WINDOW_SECONDS = 3.0; // 直点起手微提悬钩后的 3 秒扭动接手窗（DEC-013:A）
+  const BASKET_HOVER_AUTO_DROP_SECONDS = 0.8; // 桶口对准悬停 0.8s 兜底自动落桶（DEC-014:A）
+  const RETURN_GRACE_SECONDS = 0.45; // 扑通滑回原槽后的短暂防瞬吸缓冲
 
   // DOM 引用
   const shellEl = document.getElementById("game-shell");
@@ -164,6 +170,7 @@
     basketsCaught: [[], []],
     rods: [],
     flyingFishes: [],
+    returningFishes: [],
   };
 
   function createRodState(index) {
@@ -172,7 +179,7 @@
       accent: index === 0 ? "sage" : "coral",
       activePointerId: null,
       pointerType: "touch",
-      state: "idle", // "idle" | "dragging" | "autoCast" | "locking"
+      state: "idle", // "idle" | "dragging" | "autoCast" | "locking" | "carrying"
       baseX: 0,
       baseY: 0,
       restTipX: 0,
@@ -191,6 +198,19 @@
       lockTimer: 0,
       autoCastFishId: null,
       autoCastTimer: 0,
+      carriedFishId: null,
+      liftAnimTimer: 0,
+      liftOriginX: 0,
+      liftOriginY: 0,
+      grabWindowActive: false,
+      grabWindowRemaining: 0,
+      carryElapsed: 0,
+      fishSwingAngle: 0,
+      fishSwingVel: 0,
+      hoverBasketIdx: -1,
+      hoverBasketTimer: 0,
+      lastReadySoundBasketIdx: -1,
+      lastReadySoundAt: 0,
       cooldown: 0,
     };
   }
@@ -528,8 +548,85 @@
   }
 
   function getHookDropY(rod) {
-    // 2P 竖屏上方玩家从上往下垂钓，垂线向下自然垂落；其余同样向下自然垂落
-    return state.mode === "2p" && state.orientation === "portrait" && rod.index === 0 ? 44 : 52;
+    // 2P 竖屏上方玩家拎鱼时略微缩短垂线，便于轻松把悬吊小鱼送到顶部鱼桶口
+    if (state.mode === "2p" && state.orientation === "portrait" && rod.index === 0) {
+      return rod.state === "carrying" ? 30 : 42;
+    }
+    return 50;
+  }
+
+  function getHangingFishScale() {
+    const L = state.layout;
+    if (!L) return 1;
+    return clamp(L.fishSize / 76, 0.78, 1.15);
+  }
+
+  function getHangingFishWorldPos(rod) {
+    const swingRad = (rod.fishSwingAngle * Math.PI) / 180;
+    const scale = getHangingFishScale();
+    const offset = 34 * scale;
+    return {
+      x: rod.hookX - Math.sin(swingRad) * offset,
+      y: rod.hookY + 10 + Math.cos(swingRad) * offset,
+    };
+  }
+
+  // 检测指针是否落在任一可见鱼桶区域内（用于禁用“点桶快捷放篮”，落实 DEC-014:A）
+  function findBasketAtPointer(x, y) {
+    const L = state.layout;
+    if (!L) return -1;
+    const basketCount = state.mode === "2p" ? 2 : 1;
+    for (let i = 0; i < basketCount; i++) {
+      const box = L.basketBoxes[i];
+      if (
+        x >= box.left - 10 &&
+        x <= box.left + box.size + 10 &&
+        y >= box.top - 10 &&
+        y <= box.top + box.size * 0.98 + 10
+      ) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  // 检测悬钩小鱼是否对准任一有效鱼桶落点区（2P 支持本方桶与对方桶互赠，落实 DEC-012:A）
+  function findTargetBasketForRod(rod) {
+    const L = state.layout;
+    if (!L || rod.state !== "carrying" || rod.carriedFishId === null) return -1;
+    const basketCount = state.mode === "2p" ? 2 : 1;
+    const fishPos = getHangingFishWorldPos(rod);
+    const probes = [
+      fishPos,
+      { x: rod.hookX, y: rod.hookY + 12 },
+    ];
+    if (rod.activePointerId !== null) {
+      probes.push({ x: rod.pointerX, y: rod.pointerY });
+    }
+
+    let bestIdx = -1;
+    let bestNormDist = Infinity;
+
+    for (let i = 0; i < basketCount; i++) {
+      const box = L.basketBoxes[i];
+      const rimX = box.centerX;
+      const rimY = box.top + box.size * 0.36;
+      const rx = box.size * 0.6;
+      const ryUp = box.size * 0.66;
+      const ryDown = box.size * 0.56;
+
+      for (let p = 0; p < probes.length; p++) {
+        const pt = probes[p];
+        const dx = (pt.x - rimX) / rx;
+        const dy = pt.y < rimY ? (pt.y - rimY) / ryUp : (pt.y - rimY) / ryDown;
+        const normD = Math.hypot(dx, dy);
+        if (normD <= 1.0 && normD < bestNormDist) {
+          bestNormDist = normD;
+          bestIdx = i;
+        }
+      }
+    }
+    return bestIdx;
   }
 
   // ======================== 15 条小鱼初始化与世界坐标计算 ========================
@@ -588,6 +685,8 @@
         phaseOffset,
         isOpen: false,
         caught: false,
+        status: "pond", // "pond" | "carried" | "dropping" | "returning" | "inBasket"
+        returnGraceTimer: 0,
         lockingByRod: null,
         wiggleCooldown: 0,
         slotEl,
@@ -616,7 +715,17 @@
     for (let i = 0; i < state.fishes.length; i++) {
       const fish = state.fishes[i];
       if (fish.wiggleCooldown > 0) fish.wiggleCooldown = Math.max(0, fish.wiggleCooldown - dt);
-      if (fish.caught) continue;
+      if (fish.returnGraceTimer > 0) fish.returnGraceTimer = Math.max(0, fish.returnGraceTimer - dt);
+      if (fish.status !== "pond") continue;
+
+      // 刚扑通滑回原槽的小鱼短暂保持闭嘴缓冲，避免落槽瞬间被误吸
+      if (fish.returnGraceTimer > 0) {
+        if (fish.isOpen) {
+          fish.isOpen = false;
+          fish.slotEl.classList.remove("is-open");
+        }
+        continue;
+      }
 
       // 已被磁力锁定中，或正处于直点 autoCast 短保活窗（<0.75s）的小鱼保持张嘴，避免临门闭嘴挫败
       const heldByAutoCast = state.rods.some(
@@ -642,7 +751,7 @@
   }
 
   function triggerClosedFishWiggle(fish) {
-    if (fish.wiggleCooldown > 0 || fish.caught) return;
+    if (fish.wiggleCooldown > 0 || fish.status !== "pond") return;
     fish.wiggleCooldown = 0.5;
     fish.slotEl.classList.remove("is-wiggling");
     void fish.slotEl.offsetWidth;
@@ -680,11 +789,11 @@
       const midX = (rod.tipX + rod.hookX) * 0.5 + (rod.hookX - rod.tipX) * 0.14;
       const midY = (rod.tipY + rod.hookY) * 0.5 + 10;
 
-      // 若正处于磁力锁定，绘制图 4 同款脉冲磁力波纹线！
+      // 若正处于磁力锁定，绘制脉冲磁力波纹线
       let wavesMarkup = "";
       if (rod.state === "locking" && rod.lockFishId !== null) {
         const fish = state.fishes[rod.lockFishId];
-        if (fish && !fish.caught) {
+        if (fish && fish.status === "pond") {
           const fp = getFishWorldPos(fish);
           const wx = (rod.hookX + fp.x) * 0.5;
           const wy = (rod.hookY + fp.y) * 0.5;
@@ -700,12 +809,88 @@
         }
       }
 
+      // 悬垂吊起的小鱼 + 3秒接手窗纯视觉脉冲光环 + 首次放篮柔和虚线引导
+      let carriedFishMarkup = "";
+      let carryGuideMarkup = "";
+      if (rod.state === "carrying" && rod.carriedFishId !== null) {
+        const carriedFish = state.fishes[rod.carriedFishId];
+        if (carriedFish) {
+          const scale = getHangingFishScale();
+          const liftT = clamp(rod.liftAnimTimer / LIFT_ANIM_DURATION, 0, 1);
+          const liftEase = 1 - Math.pow(1 - liftT, 3);
+          const fishScale = scale * (0.86 + liftEase * 0.16);
+
+          let tailAngle;
+          let urgencyRingMarkup = "";
+          if (rod.grabWindowActive) {
+            const ratio = clamp(rod.grabWindowRemaining / GRAB_WINDOW_SECONDS, 0, 1);
+            const urgency = 1 - ratio;
+            const freq = 10 + urgency * 18;
+            const amp = 14 + urgency * 18;
+            tailAngle = Math.sin(state.simTime * freq + rod.index * 1.7) * amp;
+
+            // 纯零文字进度光环：外圈柔和暖白底环 + 琥珀橙→陶土红收缩进度弧，在黄鱼盘上清晰醒目
+            const ringR = 40 * scale;
+            const circ = 2 * Math.PI * ringR;
+            const dashOffset = circ * (1 - ratio);
+            const pulseScale = 1 + Math.sin(state.simTime * (6 + urgency * 14)) * (0.03 + urgency * 0.04);
+            const ringStroke = urgency > 0.5 ? "#DC7258" : "#E09A48";
+            urgencyRingMarkup = `
+              <g transform="translate(0 ${(36 * fishScale).toFixed(1)}) scale(${pulseScale.toFixed(3)})">
+                <circle cx="0" cy="0" r="${ringR.toFixed(1)}" fill="none" stroke="rgba(107,80,57,0.34)" stroke-width="9" />
+                <circle cx="0" cy="0" r="${ringR.toFixed(1)}" fill="none" stroke="rgba(255,250,238,0.88)" stroke-width="5.6" />
+                <circle cx="0" cy="0" r="${ringR.toFixed(1)}" fill="none" stroke="${ringStroke}" stroke-width="5.8"
+                        stroke-linecap="round"
+                        stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
+                        transform="rotate(-90)" />
+              </g>
+            `;
+          } else {
+            tailAngle = Math.sin(state.simTime * 11 + rod.index * 1.7) * 14;
+          }
+
+          // 悬垂小鱼挂在磁钩底部银色磁片正下方 (0, 10)
+          carriedFishMarkup = `
+            <g class="carried-fish-entity" data-fish-id="${carriedFish.id}" data-rod-index="${rod.index}"
+               transform="translate(${rod.hookX.toFixed(1)} ${(rod.hookY + 10).toFixed(1)}) rotate(${rod.fishSwingAngle.toFixed(1)})">
+              ${urgencyRingMarkup}
+              <g transform="scale(${fishScale.toFixed(3)})" filter="drop-shadow(0 6px 8px rgba(80,52,24,0.24))">
+                ${Assets.getHangingFishInnerSvg(carriedFish.color, carriedFish.eye, tailAngle)}
+              </g>
+            </g>
+          `;
+
+          // 仅在首次尚未成功入桶时，超过 1.1s 自动浮现一条柔和零文字虚线弧指向本方鱼桶
+          if (!state.hasEverCaught && rod.carryElapsed > 1.1 && rod.hoverBasketIdx === -1 && state.layout) {
+            const ownBasketIdx = state.mode === "2p" ? rod.index : 0;
+            const bBox = state.layout.basketBoxes[ownBasketIdx];
+            const fPos = getHangingFishWorldPos(rod);
+            const endX = bBox.centerX;
+            const endY = bBox.top + bBox.size * 0.34;
+            const cX = (fPos.x + endX) * 0.5;
+            const cY = Math.min(fPos.y, endY) - 46;
+            const dotT = (state.simTime * 0.85) % 1;
+            const inv = 1 - dotT;
+            const dotX = inv * inv * fPos.x + 2 * inv * dotT * cX + dotT * dotT * endX;
+            const dotY = inv * inv * fPos.y + 2 * inv * dotT * cY + dotT * dotT * endY;
+            carryGuideMarkup = `
+              <g class="carry-first-guide" opacity="0.78">
+                <path d="M ${fPos.x.toFixed(1)} ${fPos.y.toFixed(1)} Q ${cX.toFixed(1)} ${cY.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}"
+                      fill="none" stroke="#E9C16D" stroke-width="4" stroke-dasharray="8 9" stroke-linecap="round" />
+                <circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="6.5" fill="#FFF8E6" stroke="#C89B42" stroke-width="2.6" />
+              </g>
+            `;
+          }
+        }
+      }
+
       const hookTilt = clamp((rod.hookX - rod.tipX) * 0.45, -24, 24);
       const isDragging = rod.activePointerId !== null;
-      const hookScale = isDragging ? 1.12 : 1.0;
+      const hookScale = isDragging || rod.state === "carrying" ? 1.1 : 1.0;
 
       html += `
-        <g class="rod-entity rod-entity--${rod.accent}">
+        <g class="rod-entity rod-entity--${rod.accent}" data-rod-state="${rod.state}">
+          ${carryGuideMarkup}
           ${wavesMarkup}
           <!-- 鱼竿柔影 -->
           <line x1="${(rod.baseX + 6).toFixed(1)}" y1="${(rod.baseY + 10).toFixed(1)}"
@@ -716,10 +901,13 @@
           <path d="M ${rod.tipX.toFixed(1)} ${rod.tipY.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${rod.hookX.toFixed(1)} ${rod.hookY.toFixed(1)}"
                 fill="none" stroke="#7A5D41" stroke-width="3" stroke-linecap="round" />
 
+          <!-- 悬垂在磁钩下方的小鱼 -->
+          ${carriedFishMarkup}
+
           <!-- 磁性木质浮标钓钩 -->
           <g transform="translate(${rod.hookX.toFixed(1)} ${rod.hookY.toFixed(1)}) rotate(${hookTilt.toFixed(1)}) scale(${hookScale.toFixed(2)})">
-            <ellipse cx="0" cy="14" rx="14" ry="5.5" fill="rgba(80,52,24,0.18)" />
-            <!-- 两侧小勾耳（还原图 4 磁钩造型） -->
+            ${rod.state === "carrying" ? "" : '<ellipse cx="0" cy="14" rx="14" ry="5.5" fill="rgba(80,52,24,0.18)" />'}
+            <!-- 两侧小勾耳 -->
             <path d="M-13 2 Q-17 7 -11 10 M13 2 Q17 7 11 10" fill="none" stroke="#6B5039" stroke-width="3" stroke-linecap="round" />
             <!-- 木质圆柱钩身 -->
             <rect x="-11" y="-9" width="22" height="19" rx="7" fill="#E3C79E" stroke="#6B5039" stroke-width="2.6" />
@@ -754,37 +942,69 @@
     rodsSvgEl.innerHTML = html;
   }
 
-  // ======================== 捕鱼抛物线入桶与庆祝动画 ========================
+  // ======================== 提鱼悬钩、桶口落篮与扑通回槽动画 ========================
 
-  function completeCatch(rod, fish) {
-    if (!fish || fish.caught) return;
+  function clearRodCarryFields(rod) {
+    rod.carriedFishId = null;
+    rod.liftAnimTimer = 0;
+    rod.grabWindowActive = false;
+    rod.grabWindowRemaining = 0;
+    rod.carryElapsed = 0;
+    rod.fishSwingAngle = 0;
+    rod.fishSwingVel = 0;
+    rod.hoverBasketIdx = -1;
+    rod.hoverBasketTimer = 0;
+    rod.lastReadySoundBasketIdx = -1;
+  }
+
+  /**
+   * 磁吸锁定结束后自动“啵咻”微提离槽、挂在磁钩下悬垂晃动（DEC-008:B + DEC-010:A + DEC-013:A）
+   */
+  function liftFishOntoHook(rod, fish) {
+    if (!fish || fish.status !== "pond") return;
     const L = state.layout;
     if (!L) return;
 
-    fish.caught = true;
+    fish.status = "carried";
     fish.lockingByRod = null;
     fish.slotEl.classList.remove("is-open", "is-locking");
     fish.slotEl.classList.add("is-empty");
 
-    state.hasEverCaught = true;
     hideIntroHint();
 
     const startPos = getFishWorldPos(fish);
-    const basketIdx = state.mode === "2p" ? rod.index : 0;
-    const basketBox = L.basketBoxes[basketIdx];
 
-    // 释放鱼竿锁定，让孩子可立刻接着钓下一条
+    rod.state = "carrying";
     rod.lockFishId = null;
     rod.lockTimer = 0;
     rod.autoCastFishId = null;
     rod.autoCastTimer = 0;
-    rod.cooldown = 0.24;
-    if (rod.activePointerId !== null) {
-      rod.state = "dragging";
+    rod.carriedFishId = fish.id;
+    rod.liftAnimTimer = 0;
+    rod.liftOriginX = startPos.x;
+    rod.liftOriginY = startPos.y;
+    rod.carryElapsed = 0;
+    rod.fishSwingAngle = 0;
+    rod.fishSwingVel = 0;
+    rod.hoverBasketIdx = -1;
+    rod.hoverBasketTimer = 0;
+    rod.lastReadySoundBasketIdx = -1;
+
+    // 自动垂直微提离槽：赋予轻快向上的初速度
+    rod.hookVy = Math.min(rod.hookVy, -220);
+
+    if (rod.activePointerId === null) {
+      // 直点起手且手指已松开 → 自动微提悬停在原鱼洞正上方并启动 3 秒扭动接手窗（DEC-013:A）
+      rod.grabWindowActive = true;
+      rod.grabWindowRemaining = GRAB_WINDOW_SECONDS;
+      const dropY = getHookDropY(rod);
+      const liftHeight = Math.min(62, L.fishSize * 0.78);
+      rod.targetTipX = clamp(startPos.x, 26, L.W - 26);
+      rod.targetTipY = clamp(startPos.y - dropY - liftHeight, 12, L.H - 76);
     } else {
-      rod.state = "idle";
-      rod.targetTipX = rod.restTipX;
-      rod.targetTipY = rod.restTipY;
+      // 孩子正按住鱼竿/屏幕 → 直接随手微提悬吊进入运鱼投篮
+      rod.grabWindowActive = false;
+      rod.grabWindowRemaining = 0;
     }
 
     try {
@@ -793,35 +1013,156 @@
       // ignore
     }
 
-    // 起点迸发 3 颗小闪星
-    spawnSparkles(startPos.x, startPos.y, 4);
+    // 提离瞬间迸发闪星与清透小水滴
+    spawnSparkles(startPos.x, startPos.y - 6, 4);
+    spawnWaterDrops(startPos.x, startPos.y, 3);
+  }
 
-    // 创建飞行中的欢快小鱼（抛物线飞入编织鱼桶）
+  /**
+   * 悬钩小鱼在有效鱼桶口松手（或悬停 0.8s 兜底）→ 脱钩垂直落入该鱼桶（DEC-009:B + DEC-012:A + DEC-014:A）
+   */
+  function releaseCarriedFishToBasket(rod, basketIdx) {
+    if (rod.state !== "carrying" || rod.carriedFishId === null) return;
+    const L = state.layout;
+    if (!L) return;
+    const fish = state.fishes[rod.carriedFishId];
+    if (!fish) {
+      clearRodCarryFields(rod);
+      rod.state = rod.activePointerId !== null ? "dragging" : "idle";
+      return;
+    }
+
+    const dropStart = getHangingFishWorldPos(rod);
+    const basketBox = L.basketBoxes[basketIdx];
+
+    fish.status = "dropping";
+    clearRodCarryFields(rod);
+    rod.cooldown = 0.32;
+
+    if (rod.activePointerId !== null) {
+      // 悬停 0.8s 自动兜底落桶时手指仍在屏幕，顺滑切回 dragging 便于直接回去钓下一条
+      rod.state = "dragging";
+    } else {
+      rod.state = "idle";
+      rod.targetTipX = rod.restTipX;
+      rod.targetTipY = rod.restTipY;
+    }
+
+    try {
+      if (FishAudio) FishAudio.hookRelease();
+    } catch (_) {
+      // ignore
+    }
+
     const flyEl = document.createElement("div");
     flyEl.className = "flying-fish";
-    const flySize = Math.round(clamp(L.fishSize * 0.96, 62, 88));
-    flyEl.style.width = `${flySize}px`;
-    flyEl.style.height = `${Math.round(flySize * 0.72)}px`;
-    flyEl.innerHTML = Assets.getMiniFishSvg(fish.color, fish.eye);
+    const scale = getHangingFishScale();
+    const w = Math.round(68 * scale);
+    const h = Math.round(86 * scale);
+    flyEl.style.width = `${w}px`;
+    flyEl.style.height = `${h}px`;
+    flyEl.style.left = `${dropStart.x.toFixed(1)}px`;
+    flyEl.style.top = `${dropStart.y.toFixed(1)}px`;
+    flyEl.innerHTML = Assets.getHangingFishSvg(fish.color, fish.eye);
     flyingLayerEl.appendChild(flyEl);
 
-    const ctrlX = (startPos.x + basketBox.centerX) * 0.5;
-    const ctrlY = Math.min(startPos.y, basketBox.centerY) - Math.max(110, L.H * 0.2);
+    const endX = basketBox.centerX;
+    const endY = basketBox.top + basketBox.size * 0.46;
 
     state.flyingFishes.push({
       el: flyEl,
+      fishId: fish.id,
       fishColor: fish.color,
       fishEye: fish.eye,
       basketIdx,
+      startX: dropStart.x,
+      startY: dropStart.y,
+      endX,
+      endY,
+      elapsed: 0,
+      duration: 0.24,
+    });
+  }
+
+  /**
+   * 桶口外松手 / 3秒未接手 / 失焦取消 → 小鱼温和“扑通”滑回旋转中的原空槽重钓（DEC-011:B + DEC-013:A）
+   */
+  function returnCarriedFishToPond(rod, instant) {
+    if (rod.state !== "carrying" || rod.carriedFishId === null) return;
+    const fish = state.fishes[rod.carriedFishId];
+    const startPos = getHangingFishWorldPos(rod);
+
+    clearRodCarryFields(rod);
+    rod.cooldown = 0.22;
+    rod.state = "idle";
+    rod.targetTipX = rod.restTipX;
+    rod.targetTipY = rod.restTipY;
+
+    if (!fish) return;
+
+    if (instant || !state.layout) {
+      fish.status = "pond";
+      fish.caught = false;
+      fish.isOpen = false;
+      fish.returnGraceTimer = RETURN_GRACE_SECONDS;
+      fish.slotEl.classList.remove("is-empty", "is-open", "is-locking");
+      return;
+    }
+
+    fish.status = "returning";
+    try {
+      if (FishAudio) FishAudio.fishSlipEscape();
+    } catch (_) {
+      // ignore
+    }
+    spawnWaterDrops(startPos.x, startPos.y, 2);
+
+    const retEl = document.createElement("div");
+    retEl.className = "flying-fish";
+    const flySize = Math.round(clamp(state.layout.fishSize * 0.94, 58, 84));
+    retEl.style.width = `${flySize}px`;
+    retEl.style.height = `${Math.round(flySize * 0.72)}px`;
+    retEl.style.left = `${startPos.x.toFixed(1)}px`;
+    retEl.style.top = `${startPos.y.toFixed(1)}px`;
+    retEl.innerHTML = Assets.getMiniFishSvg(fish.color, fish.eye);
+    flyingLayerEl.appendChild(retEl);
+
+    state.returningFishes.push({
+      el: retEl,
+      fishId: fish.id,
       startX: startPos.x,
       startY: startPos.y,
-      ctrlX,
-      ctrlY,
-      endX: basketBox.centerX,
-      endY: basketBox.centerY,
       elapsed: 0,
-      duration: 0.56,
+      duration: 0.42,
     });
+  }
+
+  function syncBasketVisualStates() {
+    const activeRodCount = state.mode === "2p" ? 2 : 1;
+    const basketCount = state.mode === "2p" ? 2 : 1;
+
+    for (let bIdx = 0; bIdx < 2; bIdx++) {
+      if (bIdx >= basketCount) {
+        basketsDom[bIdx].wrap.classList.remove("is-beckoning", "is-target-ready");
+        continue;
+      }
+
+      let isReady = false;
+      for (let rIdx = 0; rIdx < activeRodCount; rIdx++) {
+        const r = state.rods[rIdx];
+        if (r.state === "carrying" && r.activePointerId !== null && r.hoverBasketIdx === bIdx) {
+          isReady = true;
+          break;
+        }
+      }
+
+      // 2P 下默认仅呼唤本方同色鱼桶；对方鱼桶仅在被拖到桶口上方时才亮暖金光环迎合（DEC-012:A）
+      const ownRod = state.rods[state.mode === "2p" ? bIdx : 0];
+      const isBeckoning = !isReady && ownRod.state === "carrying" && ownRod.hoverBasketIdx === -1;
+
+      basketsDom[bIdx].wrap.classList.toggle("is-target-ready", isReady);
+      basketsDom[bIdx].wrap.classList.toggle("is-beckoning", isBeckoning);
+    }
   }
 
   function addFishToBasketVisual(basketIdx, color, eye) {
@@ -868,7 +1209,8 @@
   function triggerPondClearCelebration() {
     if (state.isCelebrating) return;
     state.isCelebrating = true;
-    releaseAllRodDrags();
+    releaseAllRodDrags(true);
+    syncBasketVisualStates();
     hideIntroHint();
 
     try {
@@ -947,6 +1289,36 @@
     }
   }
 
+  function spawnWaterDrops(x, y, count) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement("div");
+      el.className = "fx-particle fx-water-drop";
+      const side = i % 2 === 0 ? -1 : 1;
+      const spread = 14 + Math.random() * 24;
+      el.style.left = `${x + side * (6 + Math.random() * 8)}px`;
+      el.style.top = `${y}px`;
+      el.style.setProperty("--dx", `${Math.round(side * spread)}px`);
+      el.style.setProperty("--dy", `${Math.round(-22 - Math.random() * 18)}px`);
+      particlesLayerEl.appendChild(el);
+      schedule(() => el.remove(), 560);
+    }
+  }
+
+  function spawnWaterRipples(x, y) {
+    const baseSize = state.layout ? Math.round(state.layout.fishSize * 0.92) : 68;
+    for (let i = 0; i < 2; i++) {
+      const el = document.createElement("div");
+      el.className = "fx-particle fx-water-ripple";
+      el.style.width = `${baseSize}px`;
+      el.style.height = `${baseSize}px`;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.animationDelay = `${i * 110}ms`;
+      particlesLayerEl.appendChild(el);
+      schedule(() => el.remove(), 760);
+    }
+  }
+
   function spawnMusicNotes(x, y, count) {
     const colors = ["#E9C16D", "#DC856B", "#85ABC0"];
     for (let i = 0; i < count; i++) {
@@ -1013,7 +1385,7 @@
 
   function updateIntroHintPosition() {
     if (introHintEl.hidden) return;
-    const openFish = state.fishes.find((f) => !f.caught && f.isOpen);
+    const openFish = state.fishes.find((f) => f.status === "pond" && f.isOpen);
     if (!openFish) return;
     const pos = getFishWorldPos(openFish);
     introHintEl.style.left = `${pos.x}px`;
@@ -1220,7 +1592,7 @@
     let bestDist = maxDist;
     for (let i = 0; i < state.fishes.length; i++) {
       const f = state.fishes[i];
-      if (f.caught) continue;
+      if (f.status !== "pond") continue;
       const fp = getFishWorldPos(f);
       const d = Math.hypot(x - fp.x, y - fp.y);
       if (d < bestDist) {
@@ -1234,11 +1606,39 @@
   function pickRodForPointer(pt) {
     if (state.mode === "1p") {
       const r0 = state.rods[0];
-      return r0.activePointerId === null && r0.state !== "locking" ? r0 : null;
+      if (r0.activePointerId !== null || r0.state === "locking") return null;
+      if (r0.state === "carrying") {
+        // 3 秒接手窗等待接管中：严格禁止点击鱼桶快捷放篮（DEC-014:A）
+        if (r0.grabWindowActive && findBasketAtPointer(pt.x, pt.y) === -1) {
+          return r0;
+        }
+        return null;
+      }
+      return r0;
     }
 
-    // 2P 模式严格按钩柄归属或半场归属定位本方鱼竿；本方忙碌时直接忽略，绝不跨半场抢占对方鱼竿
+    // 2P 模式优先就近接管正处于 3 秒接手窗的本方悬垂小鱼（同样禁止点击鱼桶快捷放篮）
     const L = state.layout;
+    const tappedBasket = findBasketAtPointer(pt.x, pt.y) !== -1;
+
+    let closestWaiting = null;
+    let closestWaitingDist = 118;
+    for (let i = 0; i < 2; i++) {
+      const r = state.rods[i];
+      if (r.state === "carrying" && r.grabWindowActive && r.activePointerId === null) {
+        const fp = getHangingFishWorldPos(r);
+        const d = Math.min(Math.hypot(pt.x - fp.x, pt.y - fp.y), Math.hypot(pt.x - r.hookX, pt.y - r.hookY));
+        if (d < closestWaitingDist) {
+          closestWaitingDist = d;
+          closestWaiting = r;
+        }
+      }
+    }
+    if (closestWaiting) {
+      return tappedBasket ? null : closestWaiting;
+    }
+
+    // 常规 2P 严格按钩柄归属或半场归属定位本方鱼竿；本方忙碌时直接忽略，绝不跨半场抢占对方鱼竿
     let preferredRod = null;
     const dHook0 = Math.hypot(pt.x - state.rods[0].hookX, pt.y - state.rods[0].hookY);
     const dHook1 = Math.hypot(pt.x - state.rods[1].hookX, pt.y - state.rods[1].hookY);
@@ -1250,12 +1650,14 @@
       preferredRod = pt.y <= L.pondCenterY ? state.rods[0] : state.rods[1];
     }
 
-    if (
-      !preferredRod ||
-      preferredRod.activePointerId !== null ||
-      preferredRod.state === "locking" ||
-      preferredRod.state === "autoCast"
-    ) {
+    if (!preferredRod || preferredRod.activePointerId !== null) return null;
+    if (preferredRod.state === "carrying") {
+      if (preferredRod.grabWindowActive && !tappedBasket) {
+        return preferredRod;
+      }
+      return null;
+    }
+    if (preferredRod.state === "locking" || preferredRod.state === "autoCast") {
       return null;
     }
     return preferredRod;
@@ -1267,10 +1669,11 @@
     const dropY = getHookDropY(rod);
     // 触屏拖动时磁钩微露在手指正上方一点点，避免幼龄小手遮挡磁钩视觉
     const touchOffset = pointerType === "touch" ? -16 : 0;
-    rod.pointerX = clamp(pt.x, 18, L.W - 18);
-    rod.pointerY = clamp(pt.y, 18, L.H - 18);
-    rod.targetTipX = clamp(pt.x, 22, L.W - 22);
-    rod.targetTipY = clamp(pt.y - dropY + touchOffset, 18, L.H - 28);
+    const minTipY = state.mode === "2p" && state.orientation === "portrait" && rod.index === 0 ? 4 : 14;
+    rod.pointerX = clamp(pt.x, 12, L.W - 12);
+    rod.pointerY = clamp(pt.y, 12, L.H - 12);
+    rod.targetTipX = clamp(pt.x, 16, L.W - 16);
+    rod.targetTipY = clamp(pt.y - dropY + touchOffset, minTipY, L.H - 24);
   }
 
   function syncDraggingBodyClass() {
@@ -1282,18 +1685,29 @@
     for (let i = 0; i < state.rods.length; i++) {
       const rod = state.rods[i];
       if (rod.activePointerId === pointerId) {
-        rod.activePointerId = null;
-        if (rod.state === "dragging") {
-          rod.state = "idle";
-          rod.targetTipX = rod.restTipX;
-          rod.targetTipY = rod.restTipY;
+        if (rod.state === "carrying") {
+          // 清空 activePointerId 前先用手指与悬钩双探针判定，避免快速拖到桶口松手时弹簧滞后误判回槽
+          const targetBasketIdx = findTargetBasketForRod(rod);
+          rod.activePointerId = null;
+          if (targetBasketIdx !== -1) {
+            releaseCarriedFishToBasket(rod, targetBasketIdx);
+          } else {
+            returnCarriedFishToPond(rod, false);
+          }
+        } else {
+          rod.activePointerId = null;
+          if (rod.state === "dragging") {
+            rod.state = "idle";
+            rod.targetTipX = rod.restTipX;
+            rod.targetTipY = rod.restTipY;
+          }
         }
       }
     }
     syncDraggingBodyClass();
   }
 
-  function releaseAllRodDrags() {
+  function releaseAllRodDrags(instantReturn) {
     for (let i = 0; i < state.rods.length; i++) {
       const rod = state.rods[i];
       rod.activePointerId = null;
@@ -1304,13 +1718,18 @@
           f.slotEl.classList.remove("is-locking");
         }
       }
-      rod.lockFishId = null;
-      rod.lockTimer = 0;
-      rod.autoCastFishId = null;
-      rod.autoCastTimer = 0;
-      rod.state = "idle";
-      rod.targetTipX = rod.restTipX;
-      rod.targetTipY = rod.restTipY;
+      if (rod.state === "carrying" && rod.carriedFishId !== null) {
+        returnCarriedFishToPond(rod, Boolean(instantReturn));
+      } else {
+        clearRodCarryFields(rod);
+        rod.lockFishId = null;
+        rod.lockTimer = 0;
+        rod.autoCastFishId = null;
+        rod.autoCastTimer = 0;
+        rod.state = "idle";
+        rod.targetTipX = rod.restTipX;
+        rod.targetTipY = rod.restTipY;
+      }
     }
     state.sliderDragPointerId = null;
     syncDraggingBodyClass();
@@ -1330,7 +1749,18 @@
 
       hideIntroHint();
 
-      // 检查是否直接轻点了某条小鱼（轨 2：直点张嘴鱼自动甩竿；闭嘴鱼温和摇头）
+      // 若该鱼竿正处于直点微提后的 3 秒扭动接手窗，按住即无缝接管拖动运往鱼桶（DEC-013:A）
+      if (rod.state === "carrying" && rod.grabWindowActive) {
+        rod.activePointerId = e.pointerId;
+        rod.pointerType = e.pointerType || "touch";
+        rod.grabWindowActive = false;
+        rod.grabWindowRemaining = 0;
+        updateRodTargetFromPointer(rod, pt, rod.pointerType);
+        syncDraggingBodyClass();
+        return;
+      }
+
+      // 检查是否直接轻点了某条小鱼（轨 2：直点张嘴鱼自动甩竿吸住微提；闭嘴鱼温和摇头）
       const tappedFish = findFishAtPoint(pt.x, pt.y, 6);
       if (tappedFish && tappedFish.lockingByRod === null) {
         if (tappedFish.isOpen && rod.state !== "locking") {
@@ -1353,7 +1783,7 @@
         }
       }
 
-      if (rod.state === "locking") return;
+      if (rod.state === "locking" || rod.state === "carrying") return;
 
       // 轨 1：抓住鱼竿/磁钩自由拖动垂钓
       rod.activePointerId = e.pointerId;
@@ -1386,17 +1816,17 @@
         return;
       }
 
-      if (rod.state === "dragging") {
+      if (rod.state === "dragging" || rod.state === "carrying") {
         updateRodTargetFromPointer(rod, pt, e.pointerType || "touch");
       }
     });
 
     window.addEventListener("pointerup", (e) => releaseRodByPointerId(e.pointerId));
     window.addEventListener("pointercancel", (e) => releaseRodByPointerId(e.pointerId));
-    window.addEventListener("blur", releaseAllRodDrags);
+    window.addEventListener("blur", () => releaseAllRodDrags(false));
     window.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      releaseAllRodDrags();
+      releaseAllRodDrags(false);
     });
   }
 
@@ -1421,7 +1851,7 @@
         const targetFish = state.fishes[rod.autoCastFishId];
         if (
           !targetFish ||
-          targetFish.caught ||
+          targetFish.status !== "pond" ||
           !targetFish.isOpen ||
           rod.autoCastTimer >= 0.85 ||
           (targetFish.lockingByRod !== null && targetFish.lockingByRod !== rod.index)
@@ -1442,7 +1872,7 @@
         }
       } else if (rod.state === "locking" && rod.lockFishId !== null) {
         const lockFish = state.fishes[rod.lockFishId];
-        if (!lockFish || lockFish.caught) {
+        if (!lockFish || lockFish.status !== "pond") {
           rod.state = rod.activePointerId !== null ? "dragging" : "idle";
           rod.lockFishId = null;
           rod.lockTimer = 0;
@@ -1450,6 +1880,19 @@
           const fp = getFishWorldPos(lockFish);
           rod.targetTipX = fp.x;
           rod.targetTipY = Math.max(18, fp.y - dropY * 0.72);
+        }
+      } else if (rod.state === "carrying") {
+        // 悬钩拎鱼态：更新微提动画、钟摆物理、3 秒接手窗与桶口 0.8s 悬停兜底
+        rod.liftAnimTimer = Math.min(LIFT_ANIM_DURATION, rod.liftAnimTimer + dt);
+        rod.carryElapsed += dt;
+
+        if (rod.grabWindowActive) {
+          // 悬停待接手时温和浮动，同时推进 3 秒挣脱倒计时（DEC-013:A）
+          rod.grabWindowRemaining = Math.max(0, rod.grabWindowRemaining - dt);
+          if (rod.grabWindowRemaining <= 0) {
+            returnCarriedFishToPond(rod, false);
+            continue;
+          }
         }
       } else if (rod.state === "idle") {
         // 静止时轻微呼吸浮动，更具生命力
@@ -1459,7 +1902,12 @@
       }
 
       // 鱼竿尖端平滑追踪
-      const followRate = rod.state === "autoCast" || rod.state === "locking" ? 22 : rod.state === "dragging" ? 24 : 7;
+      const followRate =
+        rod.state === "autoCast" || rod.state === "locking"
+          ? 22
+          : rod.state === "dragging" || rod.state === "carrying"
+            ? 24
+            : 7;
       const alpha = 1 - Math.exp(-followRate * dt);
       rod.tipX += (rod.targetTipX - rod.tipX) * alpha;
       rod.tipY += (rod.targetTipY - rod.tipY) * alpha;
@@ -1469,11 +1917,15 @@
       let desiredHookY = rod.tipY + dropY;
       if (rod.state === "locking" && rod.lockFishId !== null) {
         const lf = state.fishes[rod.lockFishId];
-        if (lf && !lf.caught) {
+        if (lf && lf.status === "pond") {
           const fp = getFishWorldPos(lf);
           desiredHookX = fp.x;
           desiredHookY = fp.y - 10;
         }
+      } else if (rod.state === "carrying" && rod.liftAnimTimer < LIFT_ANIM_DURATION) {
+        // 自动微提瞬间给磁钩一个明显的柔和上扬抛峰，强化“提离鱼洞”视觉质感（DEC-008:B）
+        const liftPeak = Math.sin((rod.liftAnimTimer / LIFT_ANIM_DURATION) * Math.PI);
+        desiredHookY -= liftPeak * 28;
       }
 
       const springK = rod.state === "locking" || rod.state === "autoCast" ? 260 : 175;
@@ -1485,11 +1937,61 @@
       rod.hookX += rod.hookVx * dt;
       rod.hookY += rod.hookVy * dt;
 
-      // 磁力锁定计时推进
+      // 悬钩拎鱼态：更新小鱼钟摆摆动与桶口目标检测
+      if (rod.state === "carrying" && rod.carriedFishId !== null) {
+        // 惯性钟摆角 + 小鱼扭动
+        const inertiaTarget = clamp(rod.hookVx * 0.085, -34, 34);
+        let wiggle = Math.sin(state.simTime * 7.5 + rod.index * 1.5) * 5;
+        if (rod.grabWindowActive) {
+          const urgency = clamp(1 - rod.grabWindowRemaining / GRAB_WINDOW_SECONDS, 0, 1);
+          wiggle = Math.sin(state.simTime * (8 + urgency * 16) + rod.index * 1.5) * (6 + urgency * 14);
+        }
+        const desiredSwing = clamp(inertiaTarget + wiggle, -42, 42);
+        const swingAcc = (desiredSwing - rod.fishSwingAngle) * 140 - rod.fishSwingVel * 14;
+        rod.fishSwingVel += swingAcc * dt;
+        rod.fishSwingAngle += rod.fishSwingVel * dt;
+
+        // 拖动中检测是否悬停在有效鱼桶口上方（DEC-009:B + DEC-012:A + DEC-014:A）
+        if (rod.activePointerId !== null) {
+          const targetIdx = findTargetBasketForRod(rod);
+          if (targetIdx !== -1) {
+            if (rod.hoverBasketIdx !== targetIdx) {
+              rod.hoverBasketIdx = targetIdx;
+              rod.hoverBasketTimer = 0;
+              const nowTs = performance.now();
+              if (rod.lastReadySoundBasketIdx !== targetIdx || nowTs - rod.lastReadySoundAt > 360) {
+                rod.lastReadySoundBasketIdx = targetIdx;
+                rod.lastReadySoundAt = nowTs;
+                try {
+                  if (FishAudio) FishAudio.basketReady();
+                } catch (_) {
+                  // ignore
+                }
+              }
+            } else {
+              rod.hoverBasketTimer += dt;
+              if (rod.hoverBasketTimer >= BASKET_HOVER_AUTO_DROP_SECONDS) {
+                // 对准桶口持续悬停 0.8s 温和兜底自动落桶（DEC-014:A）
+                releaseCarriedFishToBasket(rod, targetIdx);
+              }
+            }
+          } else {
+            rod.hoverBasketIdx = -1;
+            rod.hoverBasketTimer = 0;
+            rod.lastReadySoundBasketIdx = -1;
+          }
+        } else {
+          rod.hoverBasketIdx = -1;
+          rod.hoverBasketTimer = 0;
+        }
+        continue;
+      }
+
+      // 磁力锁定计时推进 → 完成后自动“啵咻”微提悬吊到磁钩下方（DEC-008:B）
       if (rod.state === "locking" && rod.lockFishId !== null) {
         rod.lockTimer += dt;
         if (rod.lockTimer >= 0.14) {
-          completeCatch(rod, state.fishes[rod.lockFishId]);
+          liftFishOntoHook(rod, state.fishes[rod.lockFishId]);
         }
         continue;
       }
@@ -1506,7 +2008,7 @@
 
         for (let fIdx = 0; fIdx < fishesToCheck.length; fIdx++) {
           const fish = fishesToCheck[fIdx];
-          if (fish.caught || fish.lockingByRod !== null) continue;
+          if (fish.status !== "pond" || fish.lockingByRod !== null) continue;
           const fp = getFishWorldPos(fish);
           const dHook = Math.hypot(rod.hookX - fp.x, rod.hookY - fp.y);
           // 兼顾磁钩与手指位置（幼龄防偏移）
@@ -1546,13 +2048,13 @@
       const ff = state.flyingFishes[i];
       ff.elapsed += dt;
       const t = clamp(ff.elapsed / ff.duration, 0, 1);
-      // 柔和缓动二次贝塞尔抛物线
-      const ease = 1 - Math.pow(1 - t, 2.2);
-      const inv = 1 - ease;
-      const x = inv * inv * ff.startX + 2 * inv * ease * ff.ctrlX + ease * ease * ff.endX;
-      const y = inv * inv * ff.startY + 2 * inv * ease * ff.ctrlY + ease * ease * ff.endY;
-      const scale = 1.08 - ease * 0.32;
-      const rot = (ff.endX >= ff.startX ? 1 : -1) * (ease * 22 - 10);
+      // 垂直加速落入编织木篮（重力抛落感）
+      const easeX = 1 - Math.pow(1 - t, 1.8);
+      const easeY = t * t;
+      const x = ff.startX + (ff.endX - ff.startX) * easeX;
+      const y = ff.startY + (ff.endY - ff.startY) * easeY;
+      const scale = 1.0 - t * 0.24;
+      const rot = (ff.endX >= ff.startX ? 1 : -1) * t * 14;
 
       ff.el.style.left = `${x.toFixed(1)}px`;
       ff.el.style.top = `${y.toFixed(1)}px`;
@@ -1561,7 +2063,68 @@
       if (t >= 1) {
         ff.el.remove();
         state.flyingFishes.splice(i, 1);
+        const fish = state.fishes[ff.fishId];
+        if (fish) {
+          fish.status = "inBasket";
+          fish.caught = true;
+        }
+        state.hasEverCaught = true;
+        hideIntroHint();
         addFishToBasketVisual(ff.basketIdx, ff.fishColor, ff.fishEye);
+      }
+    }
+  }
+
+  function updateReturningFishes(dt) {
+    const L = state.layout;
+    for (let i = state.returningFishes.length - 1; i >= 0; i--) {
+      const rf = state.returningFishes[i];
+      rf.elapsed += dt;
+      const fish = state.fishes[rf.fishId];
+      if (!fish || !L) {
+        rf.el.remove();
+        state.returningFishes.splice(i, 1);
+        continue;
+      }
+
+      // 动态追踪旋转鱼盘上原空槽的实时世界坐标（DEC-011:B）
+      const endPos = getFishWorldPos(fish);
+      const ctrlX = (rf.startX + endPos.x) * 0.5;
+      const ctrlY = Math.min(rf.startY, endPos.y) - Math.max(64, L.H * 0.11);
+
+      const t = clamp(rf.elapsed / rf.duration, 0, 1);
+      const ease = 1 - Math.pow(1 - t, 1.85);
+      const inv = 1 - ease;
+      const x = inv * inv * rf.startX + 2 * inv * ease * ctrlX + ease * ease * endPos.x;
+      const y = inv * inv * rf.startY + 2 * inv * ease * ctrlY + ease * ease * endPos.y;
+      const scale = 1.02 - ease * 0.16;
+      const rot = (endPos.x >= rf.startX ? 1 : -1) * (ease * 38 - 14);
+
+      rf.el.style.left = `${x.toFixed(1)}px`;
+      rf.el.style.top = `${y.toFixed(1)}px`;
+      rf.el.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+
+      if (t >= 1) {
+        rf.el.remove();
+        state.returningFishes.splice(i, 1);
+
+        // 扑通落回原空槽：恢复鱼态 + 水波纹涟漪 + 可爱气泡 + 水声
+        fish.status = "pond";
+        fish.caught = false;
+        fish.isOpen = false;
+        fish.returnGraceTimer = RETURN_GRACE_SECONDS;
+        fish.slotEl.classList.remove("is-empty", "is-open", "is-locking", "is-splashing-back");
+        void fish.slotEl.offsetWidth;
+        fish.slotEl.classList.add("is-splashing-back");
+        schedule(() => fish.slotEl.classList.remove("is-splashing-back"), 460);
+
+        spawnWaterRipples(endPos.x, endPos.y);
+        spawnBubbles(endPos.x, endPos.y, 3);
+        try {
+          if (FishAudio) FishAudio.waterPlop();
+        } catch (_) {
+          // ignore
+        }
       }
     }
   }
@@ -1592,12 +2155,14 @@
     // 3. 小鱼张合嘴波浪节律
     updateFishMouthStates(dt);
 
-    // 4. 鱼竿物理与磁性吸附检测
+    // 4. 鱼竿物理、悬钩摆动与磁性吸附检测
     updateRodsPhysicsAndMagnet(dt);
+    syncBasketVisualStates();
     renderRodsSvg();
 
-    // 5. 飞行入桶小鱼抛物线更新
+    // 5. 落桶与扑通回槽动画更新
     updateFlyingFishes(dt);
+    updateReturningFishes(dt);
 
     // 6. 首次闲置引导手位置跟随
     updateIntroHintPosition();
@@ -1622,15 +2187,19 @@
 
   function clearRuntimeEffects() {
     clearAllTimers();
-    releaseAllRodDrags();
+    releaseAllRodDrags(true);
     state.flyingFishes.forEach((ff) => ff.el.remove());
     state.flyingFishes = [];
+    state.returningFishes.forEach((rf) => rf.el.remove());
+    state.returningFishes = [];
     particlesLayerEl.innerHTML = "";
     confettiLayerEl.innerHTML = "";
     basketsDom[0].pile.innerHTML = "";
     basketsDom[1].pile.innerHTML = "";
     basketsDom[0].body.classList.remove("is-bouncing");
     basketsDom[1].body.classList.remove("is-bouncing");
+    basketsDom[0].wrap.classList.remove("is-beckoning", "is-target-ready");
+    basketsDom[1].wrap.classList.remove("is-beckoning", "is-target-ready");
     [propWindmillEl, propSignEl, propPalmEl, propRainbowEl, propLifebuoyEl, propStarfishEl].forEach((el) => {
       el.classList.remove("is-bouncing");
     });
@@ -1794,7 +2363,8 @@
         // ignore
       }
       if (hidden) {
-        releaseAllRodDrags();
+        releaseAllRodDrags(true);
+        syncBasketVisualStates();
         stopLoop();
       } else {
         startLoop();
@@ -1802,7 +2372,8 @@
     });
 
     window.addEventListener("pagehide", () => {
-      releaseAllRodDrags();
+      releaseAllRodDrags(true);
+      syncBasketVisualStates();
       clearAllTimers();
       stopLoop();
       try {
@@ -1814,7 +2385,8 @@
 
     window.addEventListener("pageshow", () => {
       homeBtn.classList.remove("is-pressed");
-      releaseAllRodDrags();
+      releaseAllRodDrags(true);
+      syncBasketVisualStates();
       try {
         if (FishAudio) FishAudio.setPageHidden(Boolean(document.hidden));
       } catch (_) {

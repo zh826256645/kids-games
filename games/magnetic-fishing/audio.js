@@ -182,6 +182,29 @@
       tone(660, 880, 0.11, "triangle", 0.11, 0.05);
     },
 
+    basketReady() {
+      // 拎鱼对准编织鱼桶口时的温润轻铃提示
+      tone(783.99, 880, 0.12, "sine", 0.1, 0);
+      tone(1046.5, 1046.5, 0.09, "triangle", 0.06, 0.045);
+    },
+
+    hookRelease() {
+      // 桶口松钩脱开的轻巧木质咔哒
+      tone(620, 420, 0.06, "triangle", 0.12, 0);
+    },
+
+    fishSlipEscape() {
+      // 半路松手或 3 秒未接手挣脱滑出的俏皮轻滑音（无挫败刺耳感）
+      tone(540, 310, 0.13, "sine", 0.13, 0);
+      tone(420, 260, 0.1, "triangle", 0.08, 0.04);
+    },
+
+    waterPlop() {
+      // 小鱼温和“扑通”滑回旋转鱼槽的可爱水波双音
+      tone(240, 150, 0.09, "sine", 0.15, 0);
+      tone(310, 520, 0.11, "sine", 0.12, 0.045);
+    },
+
     bucketPlop(count) {
       // 落入编织鱼桶的温润木琴音阶
       const note = PENTATONIC[Math.abs((count || 0) | 0) % PENTATONIC.length];

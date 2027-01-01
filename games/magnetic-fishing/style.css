@@ -324,6 +324,10 @@ body.is-dragging-rod * {
   animation: fishPopIn 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+.fish-slot.is-splashing-back .fish-body-wrap {
+  animation: fishSplashBack 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 .fish-slot.is-wiggling .fish-body-wrap {
   animation: closedFishWiggle 0.38s ease;
 }
@@ -593,10 +597,57 @@ body.is-dragging-rod * {
   width: 100%;
   height: 100%;
   transform-origin: center bottom;
+  transition: transform 0.2s cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 
 .basket-body.is-bouncing {
   animation: basketBounce 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 拎鱼时本方鱼桶温和摇晃呼唤（零文字引导） */
+.basket-wrap.is-beckoning .basket-body {
+  animation: basketBeckon 1.35s ease-in-out infinite;
+}
+
+/* 悬垂小鱼对准桶口时：鱼桶微微抬升迎合 + 篮口暖金目标光环亮起 */
+.basket-wrap.is-target-ready .basket-body {
+  animation: none;
+  transform: translateY(-7px) scale(1.07);
+}
+
+.basket-target-ring {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 26%;
+  height: 36%;
+  border-radius: 50%;
+  border: 4px solid #f7dc88;
+  background: radial-gradient(ellipse at center, rgba(255, 246, 206, 0.42) 0%, rgba(244, 210, 118, 0.12) 68%, transparent 100%);
+  box-shadow:
+    0 0 14px rgba(243, 204, 102, 0.72),
+    inset 0 0 10px rgba(255, 250, 224, 0.65);
+  opacity: 0;
+  transform: scale(0.84);
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.basket-wrap.is-beckoning .basket-target-ring {
+  opacity: 0.42;
+  border-style: dashed;
+  border-width: 3px;
+  box-shadow: 0 0 8px rgba(243, 204, 102, 0.35);
+  animation: basketRingBeckon 1.35s ease-in-out infinite;
+}
+
+.basket-wrap.is-target-ready .basket-target-ring {
+  opacity: 1;
+  border-style: solid;
+  border-width: 4.5px;
+  transform: scale(1.06);
+  animation: basketRingReady 0.72s ease-in-out infinite;
 }
 
 .basket-svg-slot {
@@ -700,6 +751,23 @@ body.is-dragging-rod * {
   background: #b9794c;
   border: 2.2px solid #6b4429;
   animation: coconutDrop 0.65s cubic-bezier(0.32, 0.04, 0.52, 1) forwards;
+}
+
+/* 回槽水波涟漪与微提小水滴 */
+.fx-water-ripple {
+  border-radius: 50%;
+  border: 3px solid rgba(255, 249, 232, 0.9);
+  box-shadow: 0 0 0 2px rgba(133, 171, 192, 0.42);
+  animation: waterRippleExpand 0.62s ease-out forwards;
+}
+
+.fx-water-drop {
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 35% 32%, #ffffff 0%, #c6e0ee 55%, #85abc0 100%);
+  border: 1.5px solid rgba(90, 126, 148, 0.55);
+  animation: waterDropArc 0.52s cubic-bezier(0.2, 0.75, 0.35, 1) forwards;
 }
 
 /* 首次闲置零文字小手引导 */
@@ -862,6 +930,39 @@ body.is-dragging-rod * {
   0% { opacity: 0; transform: scale(0.25) translateY(14px); }
   70% { opacity: 1; transform: scale(1.12) translateY(-3px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes fishSplashBack {
+  0% { opacity: 0.4; transform: scale(1.24, 0.76) translateY(-8px); }
+  55% { opacity: 1; transform: scale(0.88, 1.14) translateY(2px); }
+  100% { opacity: 1; transform: scale(1, 1) translateY(0); }
+}
+
+@keyframes basketBeckon {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-3px) rotate(-2.8deg) scale(1.03); }
+  75% { transform: translateY(-3px) rotate(2.8deg) scale(1.03); }
+}
+
+@keyframes basketRingBeckon {
+  0%, 100% { transform: scale(0.94); opacity: 0.32; }
+  50% { transform: scale(1.03); opacity: 0.58; }
+}
+
+@keyframes basketRingReady {
+  0%, 100% { transform: scale(1.03); box-shadow: 0 0 12px rgba(243, 204, 102, 0.68), inset 0 0 8px rgba(255, 250, 224, 0.55); }
+  50% { transform: scale(1.1); box-shadow: 0 0 22px rgba(247, 214, 108, 0.92), inset 0 0 14px rgba(255, 252, 234, 0.8); }
+}
+
+@keyframes waterRippleExpand {
+  0% { opacity: 0.92; transform: translate(-50%, -50%) scale(0.32); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.48); }
+}
+
+@keyframes waterDropArc {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.65); }
+  50% { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px) * 0.6), calc(-50% + var(--dy, -26px))) scale(1.05); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -26px) + 22px)) scale(0.7); }
 }
 
 @keyframes closedFishWiggle {

@@ -131,7 +131,7 @@
   }
 
   /**
-   * 侧身小鱼 SVG（用于飞入鱼桶动画 & 桶内堆叠的收获小鱼）
+   * 侧身小鱼 SVG（用于回槽抛物线动画 & 桶内堆叠的收获小鱼）
    */
   function getMiniFishSvg(colorKey, eyeStyle) {
     const p = FISH_PALETTES[colorKey] || FISH_PALETTES.sage;
@@ -146,6 +146,65 @@
         <path d="M64 34 Q69 38 74 34" stroke="${p.stroke}" stroke-width="2.5" stroke-linecap="round" />
         <ellipse cx="62" cy="36" rx="3.8" ry="2.2" fill="${p.cheek}" opacity="0.58" />
         ${getEyeSvg(eyeStyle, 59, 24, p.stroke, false)}
+      </svg>
+    `;
+  }
+
+  /**
+   * 垂直悬垂小鱼内部矢量（锚点 (0, 0) 为被磁钩吸住的鱼嘴，尾巴朝下可实时摆动）
+   * 高度还原方案 B 确认参考图：嘴朝上紧贴银磁片、圆润木玩鱼身与双侧小鳍、底部动态摆尾。
+   */
+  function getHangingFishInnerSvg(colorKey, eyeStyle, tailAngleDeg) {
+    const p = FISH_PALETTES[colorKey] || FISH_PALETTES.sage;
+    const tailRot = Number.isFinite(tailAngleDeg) ? tailAngleDeg : 0;
+    const finFlutter = tailRot * 0.35;
+    return `
+      <!-- 动态摆动尾鳍（绕鱼尾根部摆动） -->
+      <g transform="translate(0 54) rotate(${tailRot.toFixed(1)})">
+        <path d="M-8 0 L-19 20 Q0 13 19 20 L8 0 Z" fill="${p.fin}" stroke="${p.stroke}" stroke-width="2.8" stroke-linejoin="round" />
+        <path d="M0 3 L0 14 M-7 5 L-11 15 M7 5 L11 15" stroke="${p.stroke}" stroke-opacity="0.28" stroke-width="1.8" stroke-linecap="round" />
+      </g>
+
+      <!-- 左右侧鳍随摆尾轻扇 -->
+      <g transform="translate(-20 33) rotate(${(-18 + finFlutter).toFixed(1)})">
+        <ellipse cx="-5" cy="2" rx="8.5" ry="5.2" fill="${p.fin}" stroke="${p.stroke}" stroke-width="2.5" />
+      </g>
+      <g transform="translate(20 33) rotate(${(18 - finFlutter).toFixed(1)})">
+        <ellipse cx="5" cy="2" rx="8.5" ry="5.2" fill="${p.fin}" stroke="${p.stroke}" stroke-width="2.5" />
+      </g>
+
+      <!-- 圆润垂吊原木鱼身（嘴朝上、肚圆润） -->
+      <path d="M0 2 C15 2 24 16 23 34 C22 48 13 56 0 58 C-13 56 -22 48 -23 34 C-24 16 -15 2 0 2 Z"
+            fill="${p.bodyShade}" />
+      <path d="M0 1 C14.5 1 23 15 22 32.5 C21 46 12.5 54 0 56 C-12.5 54 -21 46 -22 32.5 C-23 15 -14.5 1 0 1 Z"
+            fill="${p.body}" stroke="${p.stroke}" stroke-width="3" stroke-linejoin="round" />
+
+      <!-- 柔和木质高光与浅刻鳞纹 -->
+      <path d="M-11 14 Q-15 27 -10 40" stroke="${p.bodyHi}" stroke-width="4.5" stroke-linecap="round" opacity="0.58" />
+      <path d="M-8 34 Q-4 38 0 34 M0 34 Q4 38 8 34 M-5 42 Q0 46 5 42"
+            stroke="${p.stroke}" stroke-opacity="0.25" stroke-width="2" stroke-linecap="round" />
+
+      <!-- 顶部张开贴合磁铁的小圆嘴 -->
+      <ellipse cx="0" cy="4.2" rx="8.2" ry="4.6" fill="${p.mouthInner}" stroke="${p.stroke}" stroke-width="2.4" />
+      <ellipse cx="0" cy="3.6" rx="4.4" ry="2.2" fill="#CBD5DB" stroke="#5A6972" stroke-width="1.3" />
+
+      <!-- 害羞腮红与搞怪双眼 -->
+      <ellipse cx="-14" cy="24" rx="4" ry="2.4" fill="${p.cheek}" opacity="0.6" />
+      <ellipse cx="14" cy="24" rx="4" ry="2.4" fill="${p.cheek}" opacity="0.6" />
+      <g transform="scale(0.84)">
+        ${getEyeSvg(eyeStyle, -11.5, 20, p.stroke, false)}
+        ${getEyeSvg(eyeStyle, 11.5, 20, p.stroke, true)}
+      </g>
+    `;
+  }
+
+  /**
+   * 独立垂直落桶小鱼 SVG（脱钩落入编织鱼桶时保持垂直下落连贯造型）
+   */
+  function getHangingFishSvg(colorKey, eyeStyle) {
+    return `
+      <svg viewBox="-34 -6 68 86" fill="none" aria-hidden="true">
+        ${getHangingFishInnerSvg(colorKey, eyeStyle, 0)}
       </svg>
     `;
   }
@@ -379,6 +438,8 @@
     FISH_PALETTES,
     getPondFishSvg,
     getMiniFishSvg,
+    getHangingFishInnerSvg,
+    getHangingFishSvg,
     getBasketSvg,
     getFullBasketSvg,
     PROP_SVGS,
