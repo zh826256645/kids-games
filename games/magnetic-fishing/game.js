@@ -190,6 +190,7 @@
       lockFishId: null,
       lockTimer: 0,
       autoCastFishId: null,
+      autoCastTimer: 0,
       cooldown: 0,
     };
   }
@@ -244,11 +245,11 @@
         tableLeft = Math.round(clamp((W - tableW) / 2 + basketSize * 0.08, basketSize * 0.26, W - tableW - 12));
         tableTop = Math.round(Math.max(8, (H - tableH) / 2 - 4));
 
-        const maxDiscH = tableH - 150;
+        const maxDiscH = tableH - 166;
         const maxDiscW = tableW - 134;
-        discD = Math.round(clamp(Math.min(maxDiscH, maxDiscW), 240, 496));
+        discD = Math.round(clamp(Math.min(maxDiscH, maxDiscW), 240, 488));
         discCenterX = tableW * 0.5;
-        discCenterY = tableH * 0.448;
+        discCenterY = tableH * 0.436;
 
         // 1P 鱼桶挂在桌子左下角（高度还原确认参考图 1）
         const bLeft = Math.round(Math.max(6, tableLeft - basketSize * 0.22));
@@ -268,9 +269,9 @@
         tableLeft = Math.round((W - tableW) / 2);
         tableTop = Math.round(Math.max(10, (H - tableH) * 0.4));
 
-        discD = Math.round(clamp(Math.min(tableW - 84, tableH - 156), 240, 490));
+        discD = Math.round(clamp(Math.min(tableW - 84, tableH - 170), 240, 484));
         discCenterX = tableW * 0.5;
-        discCenterY = tableH * 0.448;
+        discCenterY = tableH * 0.436;
 
         const bLeft = Math.round(Math.max(8, tableLeft - 4));
         const bTop = Math.round(Math.min(H - basketSize - 6, tableTop + tableH - basketSize * 0.42));
@@ -291,9 +292,9 @@
       tableLeft = Math.round((W - tableW) / 2);
       tableTop = Math.round(Math.max(8, (H - tableH) / 2 - 4));
 
-      discD = Math.round(clamp(Math.min(tableW - 96, tableH - 150), 240, 476));
+      discD = Math.round(clamp(Math.min(tableW - 96, tableH - 166), 240, 468));
       discCenterX = tableW * 0.5;
-      discCenterY = tableH * 0.448;
+      discCenterY = tableH * 0.436;
 
       const bTop = Math.round(tableTop + tableH * 0.3);
       const b0Left = Math.round(Math.max(6, tableLeft - basketSize - sideGap));
@@ -322,9 +323,9 @@
       tableLeft = Math.round((W - tableW) / 2);
       tableTop = Math.round((H - tableH) / 2);
 
-      discD = Math.round(clamp(Math.min(tableW - 84, tableH - 150), 240, 464));
+      discD = Math.round(clamp(Math.min(tableW - 84, tableH - 166), 240, 456));
       discCenterX = tableW * 0.5;
-      discCenterY = tableH * 0.448;
+      discCenterY = tableH * 0.436;
 
       const b0Left = Math.round(tableLeft + 14);
       const b0Top = Math.round(Math.max(4, tableTop - basketSize - 8));
@@ -407,9 +408,10 @@
     propStarfishEl.style.right = `${Math.round(tableW * 0.145)}px`;
     propStarfishEl.style.bottom = `${Math.round(tableH * 0.035)}px`;
 
-    // 前缘无文字三档物理滑块开关（居于鱼盘下方木缘正中）
+    // 前缘无文字三档物理滑块开关（居于鱼盘下方木缘正中，确保与鱼盘外环留有清晰间距）
     const sliderW = Math.round(clamp(tableW * 0.42, 224, 290));
-    const sliderBottom = Math.round(Math.max(4, (tableH - (wellTop + wellSize) - 64) / 2));
+    const spaceBelowWell = tableH - (wellTop + wellSize);
+    const sliderBottom = Math.round(clamp((spaceBelowWell - 72) * 0.32, 4, 16));
     sliderSwitchEl.style.width = `${sliderW}px`;
     sliderSwitchEl.style.left = `${Math.round((tableW - sliderW) / 2)}px`;
     sliderSwitchEl.style.bottom = `${sliderBottom}px`;
@@ -548,12 +550,13 @@
       const slotEl = document.createElement("div");
       slotEl.className = "fish-slot";
       slotEl.dataset.fishId = String(id);
-      slotEl.innerHTML = `<div class="fish-hole"></div><div class="fish-body-wrap">${Assets.getPondFishSvg(spec.color, spec.eye)}</div>`;
+      slotEl.innerHTML = `<div class="fish-hole"></div><div class="fish-orient"><div class="fish-body-wrap">${Assets.getPondFishSvg(spec.color, spec.eye)}</div></div>`;
 
+      const orientEl = slotEl.querySelector(".fish-orient");
       const bodyWrapEl = slotEl.querySelector(".fish-body-wrap");
-      // 鱼头微朝圆盘外侧/切向，视觉层次最像实体玩具盘
+      // 静态朝向仅作用于独立外层 .fish-orient，内层 .fish-body-wrap 自由执行放大/冒出/摇头动效不跳变
       const localFacingDeg = (angle * 180) / Math.PI + 90;
-      bodyWrapEl.style.transform = `rotate(${localFacingDeg.toFixed(1)}deg)`;
+      orientEl.style.transform = `rotate(${localFacingDeg.toFixed(1)}deg)`;
 
       if (withPopupAnim) {
         slotEl.classList.add("is-popping-in");
@@ -615,8 +618,11 @@
       if (fish.wiggleCooldown > 0) fish.wiggleCooldown = Math.max(0, fish.wiggleCooldown - dt);
       if (fish.caught) continue;
 
-      // 已被磁力吸住锁定中的小鱼保持张嘴，避免吸附一半突然闭嘴造成挫败
-      if (fish.lockingByRod !== null) {
+      // 已被磁力锁定中，或正处于直点 autoCast 短保活窗（<0.75s）的小鱼保持张嘴，避免临门闭嘴挫败
+      const heldByAutoCast = state.rods.some(
+        (r) => r.state === "autoCast" && r.autoCastFishId === fish.id && r.autoCastTimer < 0.75
+      );
+      if (fish.lockingByRod !== null || heldByAutoCast) {
         if (!fish.isOpen) {
           fish.isOpen = true;
           fish.slotEl.classList.add("is-open");
@@ -740,7 +746,7 @@
                 stroke="${ringColor}" stroke-width="15" stroke-linecap="round" />
 
           <!-- 竿尖穿线圆环 -->
-          <circle cx="${rod.tipX.toFixed(1)}" cy="${rod.tipY.toFixed(1)}" r="5.2" fill="#F2DEC0" stroke="#6B5039" stroke-width="2.4" />
+          <circle class="rod-tip-ring" cx="${rod.tipX.toFixed(1)}" cy="${rod.tipY.toFixed(1)}" r="5.2" fill="#F2DEC0" stroke="#6B5039" stroke-width="2.4" />
         </g>
       `;
     }
@@ -771,6 +777,7 @@
     rod.lockFishId = null;
     rod.lockTimer = 0;
     rod.autoCastFishId = null;
+    rod.autoCastTimer = 0;
     rod.cooldown = 0.24;
     if (rod.activePointerId !== null) {
       rod.state = "dragging";
@@ -1230,23 +1237,28 @@
       return r0.activePointerId === null && r0.state !== "locking" ? r0 : null;
     }
 
-    const freeRods = state.rods.filter((r) => r.activePointerId === null && r.state !== "locking");
-    if (freeRods.length === 0) return null;
-    if (freeRods.length === 1) return freeRods[0];
-
-    // 优先检查是否直接抓住了某支鱼竿的磁钩或握柄附近
+    // 2P 模式严格按钩柄归属或半场归属定位本方鱼竿；本方忙碌时直接忽略，绝不跨半场抢占对方鱼竿
+    const L = state.layout;
+    let preferredRod = null;
     const dHook0 = Math.hypot(pt.x - state.rods[0].hookX, pt.y - state.rods[0].hookY);
     const dHook1 = Math.hypot(pt.x - state.rods[1].hookX, pt.y - state.rods[1].hookY);
-    if (Math.min(dHook0, dHook1) < 92) {
-      return dHook0 <= dHook1 ? state.rods[0] : state.rods[1];
+    if (Math.min(dHook0, dHook1) < 88) {
+      preferredRod = dHook0 <= dHook1 ? state.rods[0] : state.rods[1];
+    } else if (state.orientation === "landscape") {
+      preferredRod = pt.x <= L.pondCenterX ? state.rods[0] : state.rods[1];
+    } else {
+      preferredRod = pt.y <= L.pondCenterY ? state.rods[0] : state.rods[1];
     }
 
-    // 否则按双人区域归属（横屏左/右，竖屏上/下）
-    const L = state.layout;
-    if (state.orientation === "landscape") {
-      return pt.x <= L.pondCenterX ? state.rods[0] : state.rods[1];
+    if (
+      !preferredRod ||
+      preferredRod.activePointerId !== null ||
+      preferredRod.state === "locking" ||
+      preferredRod.state === "autoCast"
+    ) {
+      return null;
     }
-    return pt.y <= L.pondCenterY ? state.rods[0] : state.rods[1];
+    return preferredRod;
   }
 
   function updateRodTargetFromPointer(rod, pt, pointerType) {
@@ -1295,6 +1307,7 @@
       rod.lockFishId = null;
       rod.lockTimer = 0;
       rod.autoCastFishId = null;
+      rod.autoCastTimer = 0;
       rod.state = "idle";
       rod.targetTipX = rod.restTipX;
       rod.targetTipY = rod.restTipY;
@@ -1325,6 +1338,7 @@
           rod.pointerType = e.pointerType || "touch";
           rod.state = "autoCast";
           rod.autoCastFishId = tappedFish.id;
+          rod.autoCastTimer = 0;
           rod.cooldown = 0;
           const fp = getFishWorldPos(tappedFish);
           const dropY = getHookDropY(rod);
@@ -1346,6 +1360,7 @@
       rod.pointerType = e.pointerType || "touch";
       rod.state = "dragging";
       rod.autoCastFishId = null;
+      rod.autoCastTimer = 0;
       updateRodTargetFromPointer(rod, pt, rod.pointerType);
       syncDraggingBodyClass();
     });
@@ -1365,6 +1380,7 @@
         if (Math.hypot(pt.x - rod.pointerX, pt.y - rod.pointerY) > 28) {
           rod.state = "dragging";
           rod.autoCastFishId = null;
+          rod.autoCastTimer = 0;
           updateRodTargetFromPointer(rod, pt, e.pointerType || "touch");
         }
         return;
@@ -1399,12 +1415,26 @@
 
       const dropY = getHookDropY(rod);
 
-      // 自动甩竿模式：实时追踪目标张嘴小鱼的旋转位置
+      // 自动甩竿模式：实时追踪目标张嘴小鱼，附短保活超时保护与非张嘴即刻退出，绝不粘着闭嘴鱼空转
       if (rod.state === "autoCast" && rod.autoCastFishId !== null) {
+        rod.autoCastTimer += dt;
         const targetFish = state.fishes[rod.autoCastFishId];
-        if (!targetFish || targetFish.caught || (targetFish.lockingByRod !== null && targetFish.lockingByRod !== rod.index)) {
-          rod.state = rod.activePointerId !== null ? "dragging" : "idle";
+        if (
+          !targetFish ||
+          targetFish.caught ||
+          !targetFish.isOpen ||
+          rod.autoCastTimer >= 0.85 ||
+          (targetFish.lockingByRod !== null && targetFish.lockingByRod !== rod.index)
+        ) {
           rod.autoCastFishId = null;
+          rod.autoCastTimer = 0;
+          if (rod.activePointerId !== null) {
+            rod.state = "dragging";
+          } else {
+            rod.state = "idle";
+            rod.targetTipX = rod.restTipX;
+            rod.targetTipY = rod.restTipY;
+          }
         } else {
           const fp = getFishWorldPos(targetFish);
           rod.targetTipX = fp.x;
@@ -1469,8 +1499,13 @@
         let candidate = null;
         let bestD = magnetRadius;
 
-        for (let fIdx = 0; fIdx < state.fishes.length; fIdx++) {
-          const fish = state.fishes[fIdx];
+        const fishesToCheck =
+          rod.state === "autoCast" && rod.autoCastFishId !== null
+            ? [state.fishes[rod.autoCastFishId]].filter(Boolean)
+            : state.fishes;
+
+        for (let fIdx = 0; fIdx < fishesToCheck.length; fIdx++) {
+          const fish = fishesToCheck[fIdx];
           if (fish.caught || fish.lockingByRod !== null) continue;
           const fp = getFishWorldPos(fish);
           const dHook = Math.hypot(rod.hookX - fp.x, rod.hookY - fp.y);
@@ -1594,6 +1629,11 @@
     confettiLayerEl.innerHTML = "";
     basketsDom[0].pile.innerHTML = "";
     basketsDom[1].pile.innerHTML = "";
+    basketsDom[0].body.classList.remove("is-bouncing");
+    basketsDom[1].body.classList.remove("is-bouncing");
+    [propWindmillEl, propSignEl, propPalmEl, propRainbowEl, propLifebuoyEl, propStarfishEl].forEach((el) => {
+      el.classList.remove("is-bouncing");
+    });
     state.basketsCaught = [[], []];
     state.isCelebrating = false;
     winModalEl.hidden = true;
@@ -1775,6 +1815,11 @@
     window.addEventListener("pageshow", () => {
       homeBtn.classList.remove("is-pressed");
       releaseAllRodDrags();
+      try {
+        if (FishAudio) FishAudio.setPageHidden(Boolean(document.hidden));
+      } catch (_) {
+        // ignore
+      }
       syncSoundBtn();
       if (state.sliderPos === 2) {
         try {

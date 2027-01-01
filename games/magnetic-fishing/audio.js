@@ -45,14 +45,20 @@
     }
   }
 
-  function ensureContext() {
+  function ensureContext(shouldResume) {
     try {
       const AudioCtx = global.AudioContext || global.webkitAudioContext;
       if (!AudioCtx) return null;
       if (!ctx) ctx = new AudioCtx();
-      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+      if (shouldResume !== false && ctx.state === "suspended" && typeof ctx.resume === "function") {
         const p = ctx.resume();
-        if (p && typeof p.catch === "function") p.catch(() => {});
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (musicRequested && !isMuted() && !pageHidden && ctx && ctx.state === "running" && musicTimer === null) {
+              syncMusicLoop();
+            }
+          }).catch(() => {});
+        }
       }
       return ctx;
     } catch (_) {
@@ -60,11 +66,12 @@
     }
   }
 
-  function tone(freqStart, freqEnd, duration, type, peakGain, delaySec) {
+  function tone(freqStart, freqEnd, duration, type, peakGain, delaySec, requireRunning) {
     if (isMuted() || pageHidden) return;
     try {
-      const audio = ensureContext();
+      const audio = ensureContext(!requireRunning);
       if (!audio) return;
+      if (requireRunning && audio.state !== "running") return;
       const start = audio.currentTime + (delaySec || 0);
       const osc = audio.createOscillator();
       const gain = audio.createGain();
@@ -87,6 +94,8 @@
 
   function playMusicStep() {
     if (!musicRequested || isMuted() || pageHidden) return;
+    // 严格校验 AudioContext 为 running 才调度音符，防止 iOS Safari 后台挂起或 bfcache 恢复时堆积齐鸣
+    if (!ctx || ctx.state !== "running") return;
     const idx = musicStep % MUSIC_BOX_MELODY.length;
     const lead = MUSIC_BOX_MELODY[idx];
     const bass = MUSIC_BOX_BASS[idx];
@@ -94,11 +103,11 @@
 
     if (lead > 0) {
       // 温润八音盒泛音叠层，轻柔不刺耳
-      tone(lead, lead * 0.998, 0.36, "sine", 0.068, 0);
-      tone(lead * 2, lead * 1.995, 0.14, "sine", 0.018, 0);
+      tone(lead, lead * 0.998, 0.36, "sine", 0.068, 0, true);
+      tone(lead * 2, lead * 1.995, 0.14, "sine", 0.018, 0, true);
     }
     if (bass > 0) {
-      tone(bass, bass * 0.995, 0.42, "triangle", 0.036, 0.01);
+      tone(bass, bass * 0.995, 0.42, "triangle", 0.036, 0.01, true);
     }
   }
 
@@ -112,7 +121,7 @@
   function syncMusicLoop() {
     stopMusicLoop();
     if (!musicRequested || isMuted() || pageHidden) return;
-    ensureContext();
+    ensureContext(true);
     playMusicStep();
     musicTimer = setInterval(playMusicStep, 420);
   }
